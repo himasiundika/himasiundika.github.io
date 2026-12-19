@@ -145,7 +145,7 @@ jobs:
               included_segments: ['All'],
               headings:  { en: heading, id: heading },
               contents:  { en: bodyText, id: bodyText },
-              url: 'https://dionisiusnp.github.io/todolist/'
+              url: 'https://himasiundika.github.io/todolist/'
             };
             // send_after only for scheduled daily run, not force
             if (!force) notifPayload.send_after = sendAfter;
