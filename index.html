@@ -363,7 +363,7 @@ a{text-decoration:none;color:inherit}
 <script>
 // orgName + member count from Gist
 (async function(){
-  const GIST_RAW='https://gist.githubusercontent.com/dionisiusnp/6bf5ebb0397393324168d3dd14c018c8/raw/alteco-data.json';
+  const GIST_RAW='https://gist.githubusercontent.com/himasiundika/14057bdbbf4178c7098b753f4076b18a/raw/alteco-data.json';
   try{
     const res=await fetch(GIST_RAW+'?t='+Date.now(),{cache:'no-store'});
     if(!res.ok) throw new Error('gist '+res.status);
