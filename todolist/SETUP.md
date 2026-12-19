@@ -100,7 +100,7 @@ Pastikan setelah selesai:
 Buka `todolist/index.html`, cari:
 
 ```javascript
-const ONESIGNAL_APP_ID = 'ONESIGNAL_APP_ID_DISINI';
+const ONESIGNAL_APP_ID = 'f2ea6611-206f-40ec-ae05-acc48e5a0809';
 ```
 
 Ganti dengan App ID dari OneSignal:
