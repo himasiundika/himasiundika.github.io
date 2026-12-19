@@ -9265,7 +9265,7 @@ function initOneSignal(){
   if(!db.settings?.pushNotifEnabled) return;
   window.OneSignalDeferred = window.OneSignalDeferred || [];
   OneSignalDeferred.push(async function(OneSignal) {
-    await OneSignal.init({ appId: ONESIGNAL_APP_ID, notifyButton: { enable: false } });
+    await OneSignal.init({ appId: ONESIGNAL_APP_ID, notifyButton: { enable: true } });
   });
 }
 
