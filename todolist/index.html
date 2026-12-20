@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
-<title>Kelola Alteco</title>
+<title>Kelola HIMA S1 SI</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
 <style>
@@ -746,8 +746,8 @@ body.is-admin .project-access, body.is-viewer .project-access{display:flex!impor
       Kembali
     </a>
     <button class="hamburger-btn" id="sidebarToggle">☰</button>
-    <span class="nav-title admin-only" id="navOrgName" style="cursor:pointer;border-bottom:1px dashed transparent;transition:border-color .15s" title="Klik untuk edit nama organisasi">Alteco</span>
-    <span class="nav-title viewer-only" id="navOrgNameView">Alteco</span>
+    <span class="nav-title admin-only" id="navOrgName" style="cursor:pointer;border-bottom:1px dashed transparent;transition:border-color .15s" title="Klik untuk edit nama organisasi">HIMA S1 SI</span>
+    <span class="nav-title viewer-only" id="navOrgNameView">HIMA S1 SI</span>
   </div>
   <div class="nav-center">
     <div class="nb-group" id="nbgAktivitas">
@@ -992,8 +992,9 @@ body.is-admin .project-access, body.is-viewer .project-access{display:flex!impor
 /* ══════════════════════════════════════════
    CONFIG
 ══════════════════════════════════════════ */
-const PASS_VIEW  = '20251208';
-const PASS_ADMIN = '19950328';
+const ORG_NAME   = 'HIMA S1 SI';
+const PASS_VIEW  = '352415';
+const PASS_ADMIN = '653889';
 const LS_KEY     = 'rakperpus_alteco_v2';
 const ALL        = '__all__';
 const ONESIGNAL_APP_ID = 'f2ea6611-206f-40ec-ae05-acc48e5a0809';
@@ -1006,7 +1007,7 @@ const WORKER_URL= 'https://himasiundika-writer.brainstorminghima.workers.dev';
 /* ══════════════════════════════════════════
    STATE
 ══════════════════════════════════════════ */
-let db = {kelompoks:[],members:[],tasks:[],assets:[],orgName:'Alteco',events:[],settings:{pushNotifEnabled:false,notifTime:'07:00'},spinners:[],brackets:[],kas:[],papanTulis:[]};
+let db = {kelompoks:[],members:[],tasks:[],assets:[],orgName:ORG_NAME,events:[],settings:{pushNotifEnabled:false,notifTime:'07:00'},spinners:[],brackets:[],kas:[],papanTulis:[]};
 let role         = null;   /* 'viewer' | 'admin' */
 let projSession = null; /* null | {memberName} — single global viewer session for fitur proyek */
 let activeId     = null;   /* null | ALL | memberId */
@@ -1119,7 +1120,7 @@ function touch(item){ item.updatedAt=Date.now(); return item; }
 
 function migrate(d){
   d.kelompoks=d.kelompoks.map((k,i)=>Object.assign({parentId:null,order:i,updatedAt:0,joinable:true,jumlah:null},k));
-  if(!d.orgName) d.orgName='Alteco';
+  if(!d.orgName) d.orgName=ORG_NAME;
   if(!d.assets) d.assets=[];
   if(!d.events) d.events=[];
   if(!d.projects) d.projects=[];
@@ -1366,16 +1367,16 @@ window.addEventListener('beforeunload',()=>{
   try{
     const remote=await gistLoad();
     if(remote&&local) db=mergeDbOnLoad(remote,local);
-    else db=remote||local||{kelompoks:[],members:[],tasks:[],assets:[],orgName:'Alteco',events:[],settings:{pushNotifEnabled:false,notifTime:'07:00'}};
+    else db=remote||local||{kelompoks:[],members:[],tasks:[],assets:[],orgName:ORG_NAME,events:[],settings:{pushNotifEnabled:false,notifTime:'07:00'}};
   }catch(e){
     console.warn('Gist load failed, using local',e);
-    db=local||{kelompoks:[],members:[],tasks:[],assets:[],orgName:'Alteco',events:[],settings:{pushNotifEnabled:false,notifTime:'07:00'}};
+    db=local||{kelompoks:[],members:[],tasks:[],assets:[],orgName:ORG_NAME,events:[],settings:{pushNotifEnabled:false,notifTime:'07:00'}};
   }
   overlay.style.opacity='0';
   setTimeout(()=>overlay.style.display='none',300);
 
   /* Update gate org name */
-  document.getElementById('gateOrg').textContent=db.orgName||'Alteco';
+  document.getElementById('gateOrg').textContent=db.orgName||ORG_NAME;
 
   const gate=document.getElementById('gate');
   const inp=document.getElementById('gateInput');
@@ -1425,7 +1426,7 @@ window.addEventListener('beforeunload',()=>{
 })();
 
 function syncOrgName(){
-  const name=db.orgName||'Alteco';
+  const name=db.orgName||ORG_NAME;
   document.getElementById('navOrgName').textContent=name;
   document.getElementById('navOrgNameView').textContent=name;
   document.title='Kelola '+name;
@@ -1457,7 +1458,7 @@ function applyRole(){
 document.getElementById('navOrgName').addEventListener('click',()=>{
   if(role!=='admin') return;
   const el=document.getElementById('navOrgName');
-  const cur=db.orgName||'Alteco';
+  const cur=db.orgName||ORG_NAME;
   const val=prompt('Nama organisasi:',cur);
   if(!val||!val.trim()||val.trim()===cur) return;
   db.orgName=val.trim();
@@ -2640,7 +2641,7 @@ function renderOrgChart(){
   /* Root node */
   const rootEl=document.createElement('div');
   rootEl.className='org-root-node';
-  rootEl.textContent=db.orgName||'Alteco';
+  rootEl.textContent=db.orgName||ORG_NAME;
   rootEl.style.cssText=`position:absolute;top:${PAD}px;left:50%;transform:translateX(-50%)`;
   canvas.appendChild(rootEl);
 
@@ -2755,7 +2756,7 @@ function openModal(mode, ctx){
         <div class="repeater-fields">
           <input class="form-input rk-name" type="text" placeholder="Nama kelompok" maxlength="60"/>
           <select class="form-select rk-parent">
-            <option value="">— ${esc(db.orgName||'Alteco')} —</option>
+            <option value="">— ${esc(db.orgName||ORG_NAME)} —</option>
             ${allParentOpts()}
           </select>
           <button class="repeater-del" title="Hapus baris">✕</button>
@@ -2804,7 +2805,7 @@ function openModal(mode, ctx){
       <div class="form-group">
         <label class="form-label">Di bawah kelompok <span style="color:var(--dim);font-weight:400;text-transform:none">(opsional)</span></label>
         <select class="form-select" id="fi-parent">
-          <option value="">— ${esc(db.orgName||'Alteco')} —</option>
+          <option value="">— ${esc(db.orgName||ORG_NAME)} —</option>
           ${parentOpts}
         </select>
       </div>
@@ -9147,7 +9148,7 @@ async function forceSendNotif(btn){
     const DAY_NAMES   = ['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
     const MONTH_NAMES = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Ags','Sep','Okt','Nov','Des'];
     const REC_LABELS  = { harian:'setiap hari', mingguan:'setiap minggu', bulanan:'setiap bulan', tahunan:'setiap tahun' };
-    const orgName = db.orgName || 'Alteco';
+    const orgName = db.orgName || ORG_NAME;
 
     function timeLabel(ev){
       if(ev.type === 'recurring') return REC_LABELS[ev.recurrence] || 'berulang';
@@ -9243,7 +9244,7 @@ function checkLocalNotif(){
   function showNotifs(){
     localStorage.setItem(lastKey, today);
     todayEvents.forEach(ev=>{
-      new Notification('📌 Alteco — '+ev.title, {
+      new Notification('📌 '+(db.orgName||ORG_NAME)+' — '+ev.title, {
         body: ev.desc||'Event hari ini',
         icon: '/favicon.ico'
       });
