@@ -1007,7 +1007,7 @@ const WORKER_URL= 'https://himasiundika-writer.brainstorminghima.workers.dev';
 /* ══════════════════════════════════════════
    STATE
 ══════════════════════════════════════════ */
-let db = {kelompoks:[],members:[],tasks:[],assets:[],orgName:ORG_NAME,events:[],settings:{pushNotifEnabled:false,notifTime:'07:00'},spinners:[],brackets:[],kas:[],papanTulis:[]};
+let db = {kelompoks:[],members:[],tasks:[],assets:[],orgName:ORG_NAME,events:[],settings:{pushNotifEnabled:false,notifTime:'07:00'},spinners:[],brackets:[],kas:[],papanTulis:[],regulasi:newRegulasiDefault(),timelineProker:[],kpi:[],mediaCenter:[],aspirasi:[],pemasaran:[]};
 let role         = null;   /* 'viewer' | 'admin' */
 let projSession = null; /* null | {memberName} — single global viewer session for fitur proyek */
 let activeId     = null;   /* null | ALL | memberId */
@@ -1118,6 +1118,38 @@ function gistOk(){ return !!WORKER_URL; }
 
 function touch(item){ item.updatedAt=Date.now(); return item; }
 
+function newRegulasiDefault(){
+  return {visi:'',misi:'',syaratAnggota:[],syaratTim:[],keuntungan:[],sanksi:[],
+    visiMisi:{periode:'',visi:'',misi:'',tanggalDitetapkan:'',dokumenUrl:'',catatan:'',updatedAt:0},
+    persyaratan:[],ketentuanPengurus:[],pembentukanTim:[],hakKewajiban:[],tataTertib:[],kaderisasi:[]};
+}
+function migrateFeatureData(d){
+  const src=d.regulasi||{};
+  d.regulasi=Object.assign(newRegulasiDefault(),src);
+  const rg=d.regulasi;
+  rg.visiMisi=Object.assign({periode:'',visi:'',misi:'',tanggalDitetapkan:'',dokumenUrl:'',catatan:'',updatedAt:0},rg.visiMisi||{});
+  if(!rg.visiMisi.visi&&rg.visi) rg.visiMisi.visi=rg.visi;
+  if(!rg.visiMisi.misi&&rg.misi) rg.visiMisi.misi=rg.misi;
+  const legacyMap=(src,fn)=>Array.isArray(src)?src.map((s,i)=>Object.assign({},s,fn(s,i))):[];
+  if(!rg._fpMigrated){
+    rg.persyaratan=legacyMap(rg.syaratAnggota,(s,i)=>({id:s.id||('mig-p-'+i),nama:s.nama||'',deskripsi:s.keterangan||s.deskripsi||'',jenis:s.tipe||'lainnya',wajib:false,dokumenUrl:s.url||'',status:s.status||'berlaku',updatedAt:s.updatedAt||0}));
+    rg.ketentuanPengurus=[];
+    rg.pembentukanTim=legacyMap(rg.syaratTim,(s,i)=>({id:s.id||('mig-t-'+i),nama:s.nama||'',jenisTim:s.jenisTim||'lainnya',minAnggota:s.minAnggota??null,maxAnggota:s.maxAnggota??null,kriteriaAnggota:s.kriteriaAnggota||'',ketentuanTambahan:s.keterangan||s.deskripsi||'',status:s.status||'berlaku',updatedAt:s.updatedAt||0}));
+    rg.hakKewajiban=legacyMap(rg.keuntungan,(s,i)=>({id:s.id||('mig-h-'+i),nama:s.nama||'',jenis:s.jenis||'hak',sasaran:'anggota',uraian:s.keterangan||s.uraian||'',status:s.status||'berlaku',updatedAt:s.updatedAt||0}));
+    rg.tataTertib=legacyMap(rg.sanksi,(s,i)=>({id:s.id||('mig-s-'+i),nama:s.nama||'Sanksi',kategori:'pelanggaran',deskripsi:s.alasan||s.keterangan||'',sanksi:s.level?('Warning '+s.level):'Teguran',mekanisme:'',pihakBerwenang:'PSDM',status:s.status||'berlaku',updatedAt:s.updatedAt||0}));
+    rg.kaderisasi=[];
+    rg._fpMigrated=true;
+  }
+  ['persyaratan','ketentuanPengurus','pembentukanTim','hakKewajiban','tataTertib','kaderisasi'].forEach(k=>{
+    rg[k]=Array.isArray(rg[k])?rg[k]:[];
+    rg[k]=rg[k].map(x=>Object.assign({status:'berlaku',updatedAt:0,deleted:false},x));
+  });
+  ['timelineProker','kpi','mediaCenter','aspirasi','pemasaran'].forEach(k=>{
+    if(!Array.isArray(d[k])) d[k]=[];
+    d[k]=d[k].map(x=>Object.assign({updatedAt:0,deleted:false},x));
+  });
+  return d;
+}
 function migrate(d){
   d.kelompoks=d.kelompoks.map((k,i)=>Object.assign({parentId:null,order:i,updatedAt:0,joinable:true,jumlah:null},k));
   if(!d.orgName) d.orgName=ORG_NAME;
@@ -1179,6 +1211,7 @@ function migrate(d){
       tasks:(m.tasks||[]).map(t=>Object.assign({updatedAt:0},t))
     }))
   }));
+  migrateFeatureData(d);
   return d;
 }
 
@@ -1255,15 +1288,25 @@ function mergeLombasClient(a=[],b=[]){
   return [...b.map(x=>merged.find(m=>m.id===x.id)).filter(Boolean),...merged.filter(x=>!bIds.has(x.id))];
 }
 function mergeRegulasisClient(gr={},br={}){
-  const base={visi:'',misi:'',syaratAnggota:[],syaratTim:[],keuntungan:[],sanksi:[]};
+  const base=newRegulasiDefault();
   gr={...base,...gr}; br={...base,...br};
+  const gm=gr.visiMisi||base.visiMisi, bm=br.visiMisi||base.visiMisi;
+  const visiMisi=((bm.updatedAt||0)>=(gm.updatedAt||0)?bm:gm);
   return {
+    ...base,...gr,...br,
+    visiMisi,
     visi:br.visi||gr.visi,
     misi:br.misi||gr.misi,
     syaratAnggota:mergeArrClient(gr.syaratAnggota,br.syaratAnggota),
     syaratTim:mergeArrClient(gr.syaratTim,br.syaratTim),
     keuntungan:mergeArrClient(gr.keuntungan,br.keuntungan),
     sanksi:mergeArrClient(gr.sanksi,br.sanksi),
+    persyaratan:mergeArrClient(gr.persyaratan||[],br.persyaratan||[]),
+    ketentuanPengurus:mergeArrClient(gr.ketentuanPengurus||[],br.ketentuanPengurus||[]),
+    pembentukanTim:mergeArrClient(gr.pembentukanTim||[],br.pembentukanTim||[]),
+    hakKewajiban:mergeArrClient(gr.hakKewajiban||[],br.hakKewajiban||[]),
+    tataTertib:mergeArrClient(gr.tataTertib||[],br.tataTertib||[]),
+    kaderisasi:mergeArrClient(gr.kaderisasi||[],br.kaderisasi||[]),
   };
 }
 function mergeDbOnLoad(gist,local){
@@ -1284,6 +1327,11 @@ function mergeDbOnLoad(gist,local){
     ruangan:   mergeArrClient(gist.ruangan||[],local.ruangan||[]),
     kas:       mergeArrClient(gist.kas||[],local.kas||[]),
     regulasi:   mergeRegulasisClient(gist.regulasi||{},local.regulasi||{}),
+    timelineProker: mergeArrClient(gist.timelineProker||[],local.timelineProker||[]),
+    kpi:            mergeArrClient(gist.kpi||[],           local.kpi||[]),
+    mediaCenter:    mergeArrClient(gist.mediaCenter||[],   local.mediaCenter||[]),
+    aspirasi:       mergeArrClient(gist.aspirasi||[],      local.aspirasi||[]),
+    pemasaran:      mergeArrClient(gist.pemasaran||[],     local.pemasaran||[]),
     settings:  local.settings||gist.settings,
     orgName:   local.orgName||gist.orgName,
   };
@@ -1307,8 +1355,12 @@ function getCurrentViewRender(){
     {id:'assetView',    fn:()=>{ renderSidebar(); renderAssets(); }},
     {id:'infoView',     fn:()=>{ renderSidebar(); renderInfo(); updateBellBadge(); }},
     {id:'settingsView', fn:()=>{ renderSidebar(); renderSettings(); }},
-    {id:'cultureView',  fn:()=>{ renderSidebar(); renderCultures(); }},
-    {id:'komunitasView',fn:()=>{ renderSidebar(); renderKomunitas(); }},
+    {id:'cultureView',  fn:()=>{ renderSidebar(); renderTimelineProker(); }},
+    {id:'komunitasView',fn:()=>{ renderSidebar(); renderRegulasi(); }},
+    {id:'kpiView',      fn:()=>{ renderSidebar(); renderKPI(); }},
+    {id:'mediaView',    fn:()=>{ renderSidebar(); renderMediaCenter(); }},
+    {id:'aspirasiView', fn:()=>{ renderSidebar(); renderAspirasi(); }},
+    {id:'pemasaranView',fn:()=>{ renderSidebar(); renderPemasaran(); }},
     {id:'notulensiView',fn:()=>{ renderSidebar(); renderNotulensi(); }},
     {id:'broadcastView',fn:()=>{ renderSidebar(); renderBroadcast(); }},
     {id:'lombaView',    fn:()=>{ renderSidebar(); renderLomba(); }},
@@ -1372,6 +1424,7 @@ window.addEventListener('beforeunload',()=>{
     console.warn('Gist load failed, using local',e);
     db=local||{kelompoks:[],members:[],tasks:[],assets:[],orgName:ORG_NAME,events:[],settings:{pushNotifEnabled:false,notifTime:'07:00'}};
   }
+  migrateFeatureData(db);
   overlay.style.opacity='0';
   setTimeout(()=>overlay.style.display='none',300);
 
@@ -1800,10 +1853,10 @@ function select(id){
   activeId=id; activeFilter='all'; filterMemberName=null; memberSearchQuery='';
   document.querySelectorAll('.filter-btn').forEach(b=>b.classList.toggle('active',b.dataset.f==='all'));
   /* deactivate feature nav */
-  ['btnOrgView','btnAssetView','btnInfoView','btnSettingsView','btnProjectView','btnCultureView','btnKomunitasView','btnNotulensiView','btnBroadcastView','btnLombaView','btnPersView','btnRuanganView','btnSpinnerView','btnBracketView','btnKasView','btnPapanTulisView']
+  ['btnOrgView','btnAssetView','btnInfoView','btnSettingsView','btnProjectView','btnCultureView','btnKomunitasView','btnNotulensiView','btnBroadcastView','btnLombaView','btnPersView','btnRuanganView','btnSpinnerView','btnBracketView','btnKasView','btnPapanTulisView','btnKpiView','btnMediaView','btnAspirasiView','btnPemasaranView']
     .forEach(id=>{ const el=document.getElementById(id); if(el) el.classList.remove('active'); });
   viewMode='tasks';
-  ['orgView','assetView','infoView','settingsView','projectView','cultureView','komunitasView','notulensiView','broadcastView','lombaView','persView','ruanganView','spinnerView','bracketView','gitGuideView','kasView','papanTulisView']
+  ['orgView','assetView','infoView','settingsView','projectView','cultureView','komunitasView','notulensiView','broadcastView','lombaView','persView','ruanganView','spinnerView','bracketView','gitGuideView','kasView','papanTulisView','hitungMundurView','rundownView','kpiView','mediaView','aspirasiView','pemasaranView']
     .forEach(id=>{ const el=document.getElementById(id); if(el) el.style.display='none'; });
   renderSidebar(); renderMain();
 }
@@ -1816,9 +1869,9 @@ document.getElementById('allItem').addEventListener('click',()=>select(ALL));
 function renderMain(){
   const empty=document.getElementById('emptyState');
   const tv=document.getElementById('taskView');
-  ['orgView','assetView','infoView','settingsView','projectView','cultureView','komunitasView','notulensiView','broadcastView','lombaView','persView','ruanganView','spinnerView','bracketView','gitGuideView','kasView','papanTulisView']
+  ['orgView','assetView','infoView','settingsView','projectView','cultureView','komunitasView','notulensiView','broadcastView','lombaView','persView','ruanganView','spinnerView','bracketView','gitGuideView','kasView','papanTulisView','hitungMundurView','rundownView','kpiView','mediaView','aspirasiView','pemasaranView']
     .forEach(id=>{ const el=document.getElementById(id); if(el) el.style.display='none'; });
-  ['btnAssetView','btnInfoView','btnSettingsView','btnProjectView','btnCultureView','btnKomunitasView','btnNotulensiView','btnBroadcastView','btnLombaView','btnOrgView','btnPersView','btnRuanganView','btnSpinnerView','btnBracketView','btnKasView','btnPapanTulisView']
+  ['btnAssetView','btnInfoView','btnSettingsView','btnProjectView','btnCultureView','btnKomunitasView','btnNotulensiView','btnBroadcastView','btnLombaView','btnOrgView','btnPersView','btnRuanganView','btnSpinnerView','btnBracketView','btnKasView','btnPapanTulisView','btnHitungMundurView','btnRundownView','btnKpiView','btnMediaView','btnAspirasiView','btnPemasaranView']
     .forEach(id=>{ const el=document.getElementById(id); if(el) el.classList.remove('active'); });
   viewMode='tasks';
 
@@ -2219,9 +2272,9 @@ document.getElementById('memberSearchInput').addEventListener('input',function()
 ══════════════════════════════════════════ */
 /* helper: hide all feature views, deactivate all nav buttons */
 function hideAllViews(){
-  ['taskView','orgView','assetView','infoView','settingsView','projectView','cultureView','komunitasView','notulensiView','broadcastView','lombaView','persView','ruanganView','spinnerView','bracketView','gitGuideView','kasView','papanTulisView','hitungMundurView','rundownView']
+  ['taskView','orgView','assetView','infoView','settingsView','projectView','cultureView','komunitasView','notulensiView','broadcastView','lombaView','persView','ruanganView','spinnerView','bracketView','gitGuideView','kasView','papanTulisView','hitungMundurView','rundownView','kpiView','mediaView','aspirasiView','pemasaranView']
     .forEach(id=>{ const el=document.getElementById(id); if(el) el.style.display='none'; });
-  ['btnOrgView','btnAssetView','btnInfoView','btnSettingsView','btnProjectView','btnCultureView','btnKomunitasView','btnNotulensiView','btnBroadcastView','btnLombaView','btnPersView','btnRuanganView','btnSpinnerView','btnBracketView','btnKasView','btnPapanTulisView','btnHitungMundurView','btnRundownView']
+  ['btnOrgView','btnAssetView','btnInfoView','btnSettingsView','btnProjectView','btnCultureView','btnKomunitasView','btnNotulensiView','btnBroadcastView','btnLombaView','btnPersView','btnRuanganView','btnSpinnerView','btnBracketView','btnKasView','btnPapanTulisView','btnHitungMundurView','btnRundownView','btnKpiView','btnMediaView','btnAspirasiView','btnPemasaranView']
     .forEach(id=>{ const el=document.getElementById(id); if(el) el.classList.remove('active'); });
   document.getElementById('emptyState').style.display='none';
   document.getElementById('fabCulture').style.display='none';
@@ -2331,8 +2384,8 @@ document.getElementById('btnCultureView').addEventListener('click',()=>{
     hideAllViews();
     cv.style.display='flex';
     document.getElementById('btnCultureView').classList.add('active');
-    if(role==='admin') fab.style.display='flex';
-    renderSidebar(); renderCultures();
+    fab.style.display='none';
+    renderSidebar(); renderTimelineProker();
   }
 });
 document.getElementById('fabCulture').addEventListener('click',()=>openModal('culture-add',{}));
@@ -2351,7 +2404,7 @@ document.getElementById('btnKomunitasView').addEventListener('click',()=>{
     hideAllViews();
     kv.style.display='flex';
     document.getElementById('btnKomunitasView').classList.add('active');
-    renderSidebar(); renderKomunitas();
+    renderSidebar(); renderRegulasi();
   }
 });
 
@@ -9660,6 +9713,772 @@ function renderRundown(){
    INIT
 ══════════════════════════════════════════ */
 /* (applyRole called after gate if already authed) */
+</script>
+<script>
+/* ===== FITUR PLAN: shell + Regulasi + Timeline Proker ===== */
+(function(){
+  const FP = window.FP = {};
+  FP.state = {regTab:'visiMisi',regStatus:'aktif',tlDivisi:'',tlStatus:'',mediaQ:'',mediaKategori:'',pemTab:'produk',aspFilterStatus:''};
+  FP.esc = function(v){ return String(v==null?'':v).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); };
+  FP.uid = function(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,6); };
+  FP.today = function(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+  FP.validUrl = function(u){ if(!u) return false; try{ const x=new URL(u); return x.protocol==='http:'||x.protocol==='https:'; }catch(e){ return false; } };
+  FP.safeUrl = function(u){ return FP.validUrl(u)?FP.esc(u):''; };
+  FP.link = function(u,label){ const s=FP.safeUrl(u); return s?`<a class="fp-link" href="${s}" target="_blank" rel="noopener">${FP.esc(label||u)}</a>`:''; };
+  FP.rp = function(n){ const x=Number(n); return isFinite(x)?'Rp'+x.toLocaleString('id-ID'):'-'; };
+  FP.dateLabel = function(iso){ if(!iso) return '-'; const d=new Date(iso+'T00:00:00'); if(isNaN(d)) return FP.esc(iso); return d.toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'}); };
+  FP.monthLabel = function(ym){ if(!ym||ym==='9999-99') return 'Tanpa tanggal'; const p=String(ym).split('-'); const n=Number(p[1]); const names=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember']; return (names[n-1]?names[n-1]+' '+p[0]:FP.esc(ym)); };
+  FP.ensure = function(){ if(typeof db==='undefined'||!db) return false; if(typeof migrateFeatureData==='function') migrateFeatureData(db); return true; };
+  FP.isAdmin = function(){ return typeof role!=='undefined' && role==='admin'; };
+  FP.member = function(id){ return (db.members||[]).find(m=>m.id===id); };
+  FP.memberName = function(id){ const m=FP.member(id); return m?m.name:'-'; };
+  FP.divisiName = function(id){ const k=(db.kelompoks||[]).find(x=>x.id===id); return k?k.name:'-'; };
+  FP.alive = function(arr){ return (arr||[]).filter(x=>x&&!x.deleted); };
+  FP.touch = function(x){ x.updatedAt=Date.now(); return x; };
+  FP.val = function(id){ const el=document.getElementById(id); return el?String(el.value||'').trim():''; };
+  FP.opt = function(list,val){ return list.map(([v,l])=>`<option value="${FP.esc(v)}"${String(v)===String(val??'')?' selected':''}>${FP.esc(l)}</option>`).join(''); };
+  FP.memberOpts = function(val,placeholder='— Pilih anggota —'){ const list=[['',placeholder],...FP.alive(db.members).map(m=>[m.id,m.name])]; return FP.opt(list,val||''); };
+  FP.divisiOpts = function(val,placeholder='— Pilih divisi —'){ const list=[['',placeholder],...FP.alive(db.kelompoks).map(k=>[k.id,k.name])]; return FP.opt(list,val||''); };
+  FP.select = function(id,options,val){ return `<select class="form-input" id="${id}">${FP.opt(options,val)}</select>`; };
+  FP.input = function(id,val,type='text',extra=''){ return `<input class="form-input" id="${id}" type="${type}" value="${FP.esc(val==null?'':val)}" ${extra}>`; };
+  FP.textarea = function(id,val,rows=3,extra=''){ return `<textarea class="form-input" id="${id}" rows="${rows}" ${extra}>${FP.esc(val==null?'':val)}</textarea>`; };
+  FP.field = function(label,html){ return `<div class="fp-field"><label class="fp-label">${label}</label>${html}</div>`; };
+  FP.badge = function(text,cls=''){ return `<span class="fp-badge ${cls}">${FP.esc(text)}</span>`; };
+
+  /* CSS */
+  const css=`
+  .fp-area{padding:16px 18px 90px;overflow-y:auto}
+  .fp-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap;margin-bottom:12px}
+  .fp-title{font-size:1.15rem;font-weight:800;margin:0}
+  .fp-sub{font-size:.75rem;color:var(--muted);margin-top:3px}
+  .fp-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+  .fp-btn{border:1px solid var(--bd);background:var(--card);color:var(--text);border-radius:8px;padding:7px 11px;font-size:.73rem;font-weight:700;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:5px}
+  .fp-btn:hover{border-color:var(--accent)}
+  .fp-btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .fp-btn.danger{color:#f87171;border-color:rgba(248,113,113,.35)}
+  .fp-btn.sm{padding:4px 8px;font-size:.68rem}
+  .fp-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+  .fp-tab{border:1px solid var(--bd);background:transparent;color:var(--muted);border-radius:999px;padding:6px 11px;font-size:.7rem;font-weight:700;cursor:pointer;font-family:inherit}
+  .fp-tab.active{background:var(--accent);border-color:var(--accent);color:#fff}
+  .fp-card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:13px;margin-bottom:10px}
+  .fp-card h3{margin:0 0 4px;font-size:.88rem}
+  .fp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+  .fp-field{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+  .fp-label{font-size:.7rem;font-weight:700;color:var(--muted)}
+  .fp-muted{color:var(--muted);font-size:.72rem}
+  .fp-small{font-size:.68rem;color:var(--muted)}
+  .fp-badge{display:inline-block;font-size:.62rem;font-weight:800;padding:2px 7px;border-radius:999px;background:rgba(108,111,245,.12);color:var(--accent);text-transform:uppercase;letter-spacing:.03em}
+  .fp-badge.green{background:rgba(52,211,153,.12);color:#34d399}
+  .fp-badge.red{background:rgba(248,113,113,.12);color:#f87171}
+  .fp-badge.amber{background:rgba(251,191,36,.12);color:#fbbf24}
+  .fp-badge.gray{background:rgba(148,148,184,.12);color:var(--muted)}
+  .fp-empty{padding:28px 12px;text-align:center;color:var(--muted);font-size:.78rem;border:1px dashed var(--bd);border-radius:12px}
+  .fp-row{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap}
+  .fp-between{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;flex-wrap:wrap}
+  .fp-details{margin-top:8px}
+  .fp-details summary{cursor:pointer;font-size:.72rem;font-weight:700;color:var(--accent)}
+  .fp-pre{white-space:pre-wrap;word-break:break-word;font-family:inherit;font-size:.74rem;margin:4px 0;color:var(--text)}
+  .fp-table{width:100%;border-collapse:collapse;font-size:.72rem}
+  .fp-table th,.fp-table td{padding:6px 8px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:top}
+  .fp-table th{color:var(--muted);font-weight:700;font-size:.65rem;text-transform:uppercase}
+  .fp-scroll{overflow-x:auto}
+  .fp-repeater-row{border:1px solid var(--bd);border-radius:10px;padding:10px;margin-bottom:8px;background:var(--surface)}
+  .fp-err{color:#f87171;font-size:.72rem;margin:6px 0;display:none}
+  .fp-modal-box{max-height:90vh;display:flex;flex-direction:column}
+  #fpModal .modal-box{width:min(720px,100%);max-height:90vh;display:flex;flex-direction:column}
+  #fpModal .modal-body{overflow-y:auto}
+  .fp-check{display:flex;align-items:center;gap:6px;font-size:.72rem}
+  .fp-link{color:var(--accent);text-decoration:underline;word-break:break-all}
+  .fp-section-title{font-size:.75rem;font-weight:800;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.04em}
+  .fp-month{font-size:.72rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:16px 0 7px}
+  .fp-pill-row{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}
+  @media(max-width:640px){.fp-area{padding:10px 10px 80px}}
+  `;
+  const style=document.createElement('style'); style.id='fpStyle'; style.textContent=css; document.head.appendChild(style);
+
+  /* Modal */
+  const modal=document.createElement('div');
+  modal.id='fpModal'; modal.className='modal hidden';
+  modal.innerHTML=`<div class="modal-overlay" id="fpModalOverlay"></div><div class="modal-box fp-modal-box"><div class="modal-head"><span class="modal-title" id="fpModalTitle"></span><button class="modal-close" type="button" id="fpModalClose">×</button></div><div class="modal-body"><div class="fp-err" id="fpModalErr"></div><div id="fpModalBody"></div></div><div class="modal-foot"><button class="btn-cancel" type="button" id="fpModalCancel">Batal</button><button class="btn-save" type="button" id="fpModalSave">Simpan</button></div></div>`;
+  document.body.appendChild(modal);
+  let fpModalCfg=null;
+  FP.openModal=function(cfg){
+    fpModalCfg=cfg;
+    document.getElementById('fpModalTitle').textContent=cfg.title||'';
+    document.getElementById('fpModalBody').innerHTML=cfg.html||'';
+    const err=document.getElementById('fpModalErr'); err.style.display='none'; err.textContent='';
+    const saveBtn=document.getElementById('fpModalSave'); saveBtn.textContent=cfg.saveLabel||'Simpan';
+    modal.classList.remove('hidden');
+    if(typeof cfg.onOpen==='function') cfg.onOpen();
+    const first=modal.querySelector('input,select,textarea'); if(first) try{first.focus();}catch(e){}
+  };
+  FP.closeModal=function(){ modal.classList.add('hidden'); fpModalCfg=null; };
+  FP.modalError=function(msg){ const e=document.getElementById('fpModalErr'); e.textContent=msg; e.style.display='block'; };
+  document.getElementById('fpModalClose').addEventListener('click',FP.closeModal);
+  document.getElementById('fpModalCancel').addEventListener('click',FP.closeModal);
+  document.getElementById('fpModalOverlay').addEventListener('click',FP.closeModal);
+  document.getElementById('fpModalSave').addEventListener('click',()=>{
+    if(!fpModalCfg||typeof fpModalCfg.onSave!=='function') return FP.closeModal();
+    const ok=fpModalCfg.onSave();
+    if(ok!==false) FP.closeModal();
+  });
+  FP.commit=function(renderFn){ if(typeof save==='function') save(); if(typeof renderSidebar==='function') renderSidebar(); if(typeof renderFn==='function') renderFn(); };
+
+  /* View + nav injection */
+  function makeView(viewId,areaId){
+    const d=document.createElement('div'); d.id=viewId; d.style.cssText='display:none;flex-direction:column;flex:1;overflow:hidden';
+    d.innerHTML=`<div class="asset-view fp-area" id="${areaId}"></div>`;
+    const anchor=document.getElementById('fabCulture'); const parent=document.getElementById('cultureView').parentElement;
+    if(anchor&&anchor.parentElement===parent) parent.insertBefore(d,anchor); else parent.appendChild(d);
+    return d;
+  }
+  makeView('kpiView','kpiArea'); makeView('mediaView','mediaArea'); makeView('aspirasiView','aspirasiArea'); makeView('pemasaranView','pemasaranArea');
+  const nbdTim=document.getElementById('nbdTim');
+  const navDefs=[['btnKpiView','KPI','kpiView'],['btnMediaView','Media Center','mediaView'],['btnAspirasiView','Aspirasi','aspirasiView'],['btnPemasaranView','Pemasaran','pemasaranView']];
+  navDefs.forEach(([id,label])=>{
+    const b=document.createElement('button'); b.className='nb-feature-item'; b.id=id; b.innerHTML=`<span class="nb-ico">•</span> ${label}`; nbdTim.appendChild(b);
+  });
+  const cultureBtn=document.getElementById('btnCultureView');
+  if(cultureBtn) cultureBtn.innerHTML='<span class="nb-ico">•</span> Timeline Proker';
+  FP.toggleView=function(viewId,btnId,renderName){
+    if(window.innerWidth<=768){ const ov=document.getElementById('sidebarOverlay'); if(ov) ov.click(); }
+    const v=document.getElementById(viewId), btn=document.getElementById(btnId);
+    const tv=document.getElementById('taskView'), empty=document.getElementById('emptyState');
+    if(!v||!btn) return;
+    if(v.style.display!=='none'){
+      v.style.display='none'; btn.classList.remove('active');
+      if(typeof activeId!=='undefined' && activeId){ tv.style.display='flex'; empty.style.display='none'; } else { empty.style.display='flex'; }
+    } else {
+      if(typeof activeId!=='undefined') activeId=null;
+      if(typeof viewMode!=='undefined') viewMode='tasks';
+      hideAllViews(); v.style.display='flex'; btn.classList.add('active');
+      renderSidebar();
+      const fn=typeof window[renderName]==='function'?window[renderName]:null; if(fn) fn();
+    }
+  };
+  [['btnKpiView','renderKPI'],['btnMediaView','renderMediaCenter'],['btnAspirasiView','renderAspirasi'],['btnPemasaranView','renderPemasaran']].forEach(([btnId,renderName])=>{
+    const btn=document.getElementById(btnId);
+    btn.addEventListener('click',()=>FP.toggleView(btnId.replace('btn','').replace('View','').toLowerCase()+'View',btnId,renderName));
+  });
+
+  /* ===== REGULASI ===== */
+  const REG_TABS=[
+    ['visiMisi','Visi & Misi'],
+    ['persyaratan','Persyaratan Keanggotaan'],
+    ['ketentuanPengurus','Ketentuan Pengurus'],
+    ['pembentukanTim','Pembentukan Tim'],
+    ['hakKewajiban','Hak & Kewajiban'],
+    ['tataTertib','Tata Tertib & Sanksi'],
+    ['kaderisasi','Kaderisasi']
+  ];
+  const REG_STATUS=[['berlaku','Berlaku'],['tidak_berlaku','Tidak berlaku']];
+  function regStatusBadge(s){ return (s||'berlaku')==='berlaku'?FP.badge('Berlaku','green'):FP.badge('Tidak berlaku','gray'); }
+  function regCardHtml(tab,it){
+    const line=(label,v,pre)=>{ if(!v) return ''; return `<div class="fp-small"><strong>${label}:</strong> ${pre?`<div class="fp-pre">${FP.esc(v)}</div>`:FP.esc(v)}</div>`; };
+    let body='';
+    if(tab==='persyaratan'){
+      body=line('Jenis',it.jenis)+(it.wajib?'<div class="fp-small">Wajib</div>':'')+line('Deskripsi',it.deskripsi,true)+(it.dokumenUrl?`<div class="fp-small">Dokumen: ${FP.link(it.dokumenUrl)}</div>`:'');
+    } else if(tab==='ketentuanPengurus'){
+      body=line('Sasaran jabatan',it.sasaranJabatan)+line('Jenis',it.jenis)+line('Deskripsi',it.deskripsi,true);
+    } else if(tab==='pembentukanTim'){
+      body=line('Jenis tim',it.jenisTim)+line('Anggota',(it.minAnggota!=null&&it.minAnggota!=='')||(it.maxAnggota!=null&&it.maxAnggota!=='')?`${it.minAnggota??'-'} s.d. ${it.maxAnggota??'-'}`:'')+line('Kriteria anggota',it.kriteriaAnggota,true)+line('Ketentuan tambahan',it.ketentuanTambahan,true);
+    } else if(tab==='hakKewajiban'){
+      body=line('Jenis',it.jenis)+line('Sasaran',it.sasaran)+line('Uraian',it.uraian,true);
+    } else if(tab==='tataTertib'){
+      body=line('Kategori',it.kategori)+line('Deskripsi',it.deskripsi,true)+line('Sanksi',it.sanksi)+line('Mekanisme',it.mekanisme,true)+line('Pihak berwenang',it.pihakBerwenang);
+    } else if(tab==='kaderisasi'){
+      body=line('Tujuan',it.tujuan,true)+line('Sasaran peserta',it.sasaranPeserta)+line('Persyaratan',it.persyaratan,true)+line('Ketentuan pelaksanaan',it.ketentuanPelaksanaan,true)+line('Hasil diharapkan',it.hasilDiharapkan,true);
+    }
+    const admin=FP.isAdmin()?`<button class="fp-btn sm" data-reg-edit="${FP.esc(it.id)}">Edit</button><button class="fp-btn sm danger" data-reg-toggle="${FP.esc(it.id)}">${(it.status||'berlaku')==='berlaku'?'Nonaktifkan':'Aktifkan'}</button>`:'';
+    return `<div class="fp-card"><div class="fp-between"><div><h3>${FP.esc(it.nama||'(tanpa nama)')}</h3>${regStatusBadge(it.status)}</div><div class="fp-row">${admin}</div></div><div style="margin-top:7px">${body}</div></div>`;
+  }
+  function renderRegulasiView(){
+    if(!FP.ensure()) return;
+    const area=document.getElementById('komunitasArea'); if(!area) return;
+    const rg=db.regulasi; const tab=FP.state.regTab||'visiMisi';
+    let html=`<div class="fp-head"><div><h2 class="fp-title">Regulasi</h2><div class="fp-sub">Visi, misi, dan ketentuan organisasi HIMA.</div></div></div>`;
+    html+=`<div class="fp-tabs">${REG_TABS.map(([k,l])=>`<button type="button" class="fp-tab ${k===tab?'active':''}" data-reg-tab="${k}">${FP.esc(l)}</button>`).join('')}</div>`;
+    if(tab==='visiMisi'){
+      const v=rg.visiMisi||{};
+      const admin=FP.isAdmin()?`<button class="fp-btn primary" id="fpRegEditVisi">Edit Visi & Misi</button>`:'';
+      html+=`<div class="fp-card"><div class="fp-between"><div><h3>Visi & Misi</h3>${v.periode?`<div class="fp-small">Periode: ${FP.esc(v.periode)}</div>`:''}</div>${admin}</div><div style="margin-top:10px"><div class="fp-label">VISI</div><div class="fp-pre">${FP.esc(v.visi||'-')}</div></div><div style="margin-top:10px"><div class="fp-label">MISI</div><div class="fp-pre">${FP.esc(v.misi||'-')}</div></div><div class="fp-pill-row">${v.tanggalDitetapkan?`<span class="fp-small">Ditetapkan: ${FP.esc(FP.dateLabel(v.tanggalDitetapkan))}</span>`:''}${v.dokumenUrl?`<span class="fp-small">Dokumen: ${FP.link(v.dokumenUrl)}</span>`:''}</div>${v.catatan?`<div class="fp-small" style="margin-top:7px"><strong>Catatan:</strong> ${FP.esc(v.catatan)}</div>`:''}</div>`;
+    } else {
+      const list=rg[tab]||[];
+      const status=FP.state.regStatus||'aktif';
+      const filtered=list.filter(x=>!x.deleted && (status==='semua'||(status==='aktif'?((x.status||'berlaku')==='berlaku'):((x.status||'berlaku')!=='berlaku'))));
+      const admin=FP.isAdmin()?`<button class="fp-btn primary" id="fpRegAdd">+ Tambah Butir</button>`:'';
+      html+=`<div class="fp-toolbar"><select class="form-input" id="fpRegStatus" style="max-width:180px">${FP.opt([['aktif','Berlaku'],['nonaktif','Tidak berlaku'],['semua','Semua status']],status)}</select><span style="flex:1"></span>${admin}</div>`;
+      html+=filtered.length?filtered.map(it=>regCardHtml(tab,it)).join(''):`<div class="fp-empty">Belum ada data pada tab ini.</div>`;
+    }
+    area.innerHTML=html;
+    area.querySelectorAll('[data-reg-tab]').forEach(b=>b.addEventListener('click',()=>{FP.state.regTab=b.dataset.regTab; renderRegulasiView();}));
+    const st=document.getElementById('fpRegStatus'); if(st) st.addEventListener('change',()=>{FP.state.regStatus=st.value; renderRegulasiView();});
+    const ev=document.getElementById('fpRegEditVisi'); if(ev) ev.addEventListener('click',openVisiMisiModal);
+    const add=document.getElementById('fpRegAdd'); if(add) add.addEventListener('click',()=>openRegItemModal(tab,null));
+    area.querySelectorAll('[data-reg-edit]').forEach(b=>b.addEventListener('click',()=>{ const it=(rg[tab]||[]).find(x=>x.id===b.dataset.regEdit); if(it) openRegItemModal(tab,it); }));
+    area.querySelectorAll('[data-reg-toggle]').forEach(b=>b.addEventListener('click',()=>{ const it=(rg[tab]||[]).find(x=>x.id===b.dataset.regToggle); if(!it) return; it.status=(it.status||'berlaku')==='berlaku'?'tidak_berlaku':'berlaku'; FP.touch(it); FP.commit(renderRegulasiView); }));
+  }
+  function openVisiMisiModal(){
+    const v=db.regulasi.visiMisi||{};
+    FP.openModal({title:'Edit Visi & Misi',html:
+      FP.field('Periode',FP.input('fp-v-periode',v.periode))+
+      FP.field('Visi *',FP.textarea('fp-v-visi',v.visi,4,`placeholder="Visi organisasi"`))+
+      FP.field('Misi *',FP.textarea('fp-v-misi',v.misi,5,`placeholder="Misi organisasi"`))+
+      `<div class="fp-grid">${FP.field('Tanggal ditetapkan',FP.input('fp-v-tanggal',v.tanggalDitetapkan,'date'))}${FP.field('URL dokumen',FP.input('fp-v-url',v.dokumenUrl,'url',`placeholder="https://..."`))}</div>`+
+      FP.field('Catatan',FP.textarea('fp-v-catatan',v.catatan,2)),
+      onSave(){
+        const visi=FP.val('fp-v-visi'), misi=FP.val('fp-v-misi'), url=FP.val('fp-v-url');
+        if(!visi||!misi) return FP.modalError('Visi dan misi wajib diisi.')||false;
+        if(url&&!FP.validUrl(url)) return FP.modalError('URL dokumen harus http:// atau https://.')||false;
+        const rg=db.regulasi;
+        rg.visiMisi=Object.assign({periode:'',visi:'',misi:'',tanggalDitetapkan:'',dokumenUrl:'',catatan:'',updatedAt:0},rg.visiMisi||{},{
+          periode:FP.val('fp-v-periode'),visi,misi,tanggalDitetapkan:FP.val('fp-v-tanggal'),dokumenUrl:url,catatan:FP.val('fp-v-catatan'),updatedAt:Date.now()
+        });
+        rg.visi=visi; rg.misi=misi;
+        FP.commit(renderRegulasiView); return true;
+      }
+    });
+  }
+  function regItemForm(tab,it){
+    const v=it||{};
+    const f=(id,label,html)=>FP.field(label,html);
+    if(tab==='persyaratan') return f('Nama persyaratan *',FP.input('fp-r-nama',v.nama,'text','maxlength="150"'))+f('Deskripsi / ketentuan',FP.textarea('fp-r-deskripsi',v.deskripsi,3))+`<div class="fp-grid">${f('Jenis',FP.select('fp-r-jenis',[['administratif','Administratif'],['komitmen','Komitmen'],['keikutsertaan','Keikutsertaan'],['lainnya','Lainnya']],v.jenis||'administratif'))}${f('Dokumen URL',FP.input('fp-r-url',v.dokumenUrl,'url',`placeholder="https://..."`))}</div><div class="fp-check"><input type="checkbox" id="fp-r-wajib" ${v.wajib?'checked':''}><label for="fp-r-wajib">Wajib</label></div><div class="fp-grid" style="margin-top:10px">${f('Status',FP.select('fp-r-status',REG_STATUS,v.status||'berlaku'))}</div>`;
+    if(tab==='ketentuanPengurus') return f('Nama ketentuan *',FP.input('fp-r-nama',v.nama,'text','maxlength="150"'))+`<div class="fp-grid">${f('Sasaran jabatan',FP.input('fp-r-jabatan',v.sasaranJabatan,'text','placeholder="mis. Ketua HIMA"'))}${f('Jenis',FP.select('fp-r-jenis',[['syarat','Syarat'],['ketentuan','Ketentuan'],['batasan','Batasan']],v.jenis||'syarat'))}</div>`+f('Deskripsi',FP.textarea('fp-r-deskripsi',v.deskripsi,3))+f('Status',FP.select('fp-r-status',REG_STATUS,v.status||'berlaku'));
+    if(tab==='pembentukanTim') return f('Nama ketentuan *',FP.input('fp-r-nama',v.nama,'text','maxlength="150"'))+`<div class="fp-grid">${f('Jenis tim',FP.select('fp-r-jenistim',[['tim_lomba','Tim lomba'],['tim_proyek','Tim proyek'],['kepanitiaan','Kepanitiaan'],['kelompok_kerja','Kelompok kerja'],['lainnya','Lainnya']],v.jenisTim||'tim_lomba'))}${f('Min anggota',FP.input('fp-r-min',v.minAnggota,'number','min="0" step="1"'))}${f('Max anggota',FP.input('fp-r-max',v.maxAnggota,'number','min="0" step="1"'))}</div>`+f('Kriteria anggota',FP.textarea('fp-r-kriteria',v.kriteriaAnggota,2))+f('Ketentuan tambahan',FP.textarea('fp-r-tambahan',v.ketentuanTambahan,2))+f('Status',FP.select('fp-r-status',REG_STATUS,v.status||'berlaku'));
+    if(tab==='hakKewajiban') return f('Nama hak/kewajiban *',FP.input('fp-r-nama',v.nama,'text','maxlength="150"'))+`<div class="fp-grid">${f('Jenis',FP.select('fp-r-jenis',[['hak','Hak'],['kewajiban','Kewajiban']],v.jenis||'hak'))}${f('Sasaran',FP.select('fp-r-sasaran',[['seluruh_anggota','Seluruh anggota'],['pengurus','Pengurus'],['ketua_divisi','Ketua divisi'],['peran_tertentu','Peran tertentu']],v.sasaran||'seluruh_anggota'))}</div>`+f('Uraian',FP.textarea('fp-r-uraian',v.uraian,3))+f('Status',FP.select('fp-r-status',REG_STATUS,v.status||'berlaku'));
+    if(tab==='tataTertib') return f('Nama pelanggaran/ketentuan *',FP.input('fp-r-nama',v.nama,'text','maxlength="150"'))+`<div class="fp-grid">${f('Kategori',FP.select('fp-r-kategori',[['ringan','Pelanggaran ringan'],['sedang','Pelanggaran sedang'],['berat','Pelanggaran berat'],['lainnya','Lainnya']],v.kategori||'ringan'))}${f('Pihak berwenang',FP.input('fp-r-pihak',v.pihakBerwenang,'text','placeholder="mis. PSDM"'))}</div>`+f('Deskripsi',FP.textarea('fp-r-deskripsi',v.deskripsi,2))+f('Sanksi',FP.input('fp-r-sanksi',v.sanksi,'text'))+f('Mekanisme penanganan',FP.textarea('fp-r-mekanisme',v.mekanisme,2))+f('Status',FP.select('fp-r-status',REG_STATUS,v.status||'berlaku'));
+    return f('Nama tahapan/ketentuan *',FP.input('fp-r-nama',v.nama,'text','maxlength="150"'))+`<div class="fp-grid">${f('Sasaran peserta',FP.select('fp-r-sasaran',[['calon_anggota','Calon anggota'],['anggota_baru','Anggota baru'],['seluruh_anggota','Seluruh anggota'],['pengurus','Pengurus']],v.sasaranPeserta||'calon_anggota'))}</div>`+f('Tujuan',FP.textarea('fp-r-tujuan',v.tujuan,2))+f('Persyaratan',FP.textarea('fp-r-persyaratan',v.persyaratan,2))+f('Ketentuan pelaksanaan',FP.textarea('fp-r-pelaksanaan',v.ketentuanPelaksanaan,2))+f('Hasil diharapkan',FP.textarea('fp-r-hasil',v.hasilDiharapkan,2))+f('Status',FP.select('fp-r-status',REG_STATUS,v.status||'berlaku'));
+  }
+  function openRegItemModal(tab,it){
+    FP.openModal({title:(it?'Edit':'Tambah')+' — '+(REG_TABS.find(t=>t[0]===tab)?.[1]||'Regulasi'),html:regItemForm(tab,it),onSave(){
+      const nama=FP.val('fp-r-nama');
+      if(!nama) return FP.modalError('Nama wajib diisi.')||false;
+      const url=document.getElementById('fp-r-url')?FP.val('fp-r-url'):'';
+      if(url&&!FP.validUrl(url)) return FP.modalError('URL dokumen harus http:// atau https://.')||false;
+      const obj=Object.assign({},it||{id:FP.uid(),status:'berlaku',updatedAt:0,deleted:false},{nama,status:FP.val('fp-r-status')||'berlaku'});
+      if(tab==='persyaratan'){ obj.deskripsi=FP.val('fp-r-deskripsi'); obj.jenis=FP.val('fp-r-jenis'); obj.dokumenUrl=url; obj.wajib=document.getElementById('fp-r-wajib').checked; }
+      if(tab==='ketentuanPengurus'){ obj.sasaranJabatan=FP.val('fp-r-jabatan'); obj.jenis=FP.val('fp-r-jenis'); obj.deskripsi=FP.val('fp-r-deskripsi'); }
+      if(tab==='pembentukanTim'){
+        const min=FP.val('fp-r-min'), max=FP.val('fp-r-max');
+        if(min!==''&&(Number(min)<0||!Number.isInteger(Number(min)))) return FP.modalError('Min anggota tidak valid.')||false;
+        if(max!==''&&(Number(max)<0||!Number.isInteger(Number(max)))) return FP.modalError('Max anggota tidak valid.')||false;
+        if(min!==''&&max!==''&&Number(max)<Number(min)) return FP.modalError('Max anggota harus >= min anggota.')||false;
+        obj.jenisTim=FP.val('fp-r-jenistim'); obj.minAnggota=min===''?null:Number(min); obj.maxAnggota=max===''?null:Number(max); obj.kriteriaAnggota=FP.val('fp-r-kriteria'); obj.ketentuanTambahan=FP.val('fp-r-tambahan');
+      }
+      if(tab==='hakKewajiban'){ obj.jenis=FP.val('fp-r-jenis'); obj.sasaran=FP.val('fp-r-sasaran'); obj.uraian=FP.val('fp-r-uraian'); }
+      if(tab==='tataTertib'){ obj.kategori=FP.val('fp-r-kategori'); obj.deskripsi=FP.val('fp-r-deskripsi'); obj.sanksi=FP.val('fp-r-sanksi'); obj.mekanisme=FP.val('fp-r-mekanisme'); obj.pihakBerwenang=FP.val('fp-r-pihak'); }
+      if(tab==='kaderisasi'){ obj.tujuan=FP.val('fp-r-tujuan'); obj.sasaranPeserta=FP.val('fp-r-sasaran'); obj.persyaratan=FP.val('fp-r-persyaratan'); obj.ketentuanPelaksanaan=FP.val('fp-r-pelaksanaan'); obj.hasilDiharapkan=FP.val('fp-r-hasil'); }
+      FP.touch(obj);
+      const arr=db.regulasi[tab]=db.regulasi[tab]||[];
+      const idx=arr.findIndex(x=>x.id===obj.id);
+      if(idx>=0) arr[idx]=obj; else arr.push(obj);
+      FP.commit(renderRegulasiView); return true;
+    }});
+  }
+  window.renderRegulasi=renderRegulasiView;
+
+  /* ===== TIMELINE PROKER ===== */
+  const TL_STATUS=[['perencanaan','Perencanaan'],['persiapan','Persiapan'],['berjalan','Berjalan'],['selesai','Selesai'],['ditunda','Ditunda'],['dibatalkan','Dibatalkan']];
+  const TL_STAGE_STATUS=[['belum_mulai','Belum mulai'],['berjalan','Berjalan'],['selesai','Selesai'],['tertunda','Tertunda']];
+  function tlStatusLabel(s){ return (TL_STATUS.find(x=>x[0]===s)||[s,s||'-'])[1]; }
+  function tlStatusCls(s){ return s==='selesai'?'green':(s==='dibatalkan'||s==='ditunda')?'red':(s==='berjalan'?'amber':'gray'); }
+  function stageStatusLabel(s){ return (TL_STAGE_STATUS.find(x=>x[0]===s)||[s,s||'-'])[1]; }
+  function tlStageRow(s){
+    s=s||{};
+    return `<div class="fp-repeater-row fp-tl-stage" data-id="${FP.esc(s.id||'')}">
+      <div class="fp-grid">
+        <div class="fp-field"><label class="fp-label">Nama tahapan *</label><input class="form-input" data-k="nama" value="${FP.esc(s.nama||'')}"></div>
+        <div class="fp-field"><label class="fp-label">Status</label><select class="form-input" data-k="status">${FP.opt(TL_STAGE_STATUS,s.status||'belum_mulai')}</select></div>
+        <div class="fp-field"><label class="fp-label">Mulai</label><input class="form-input" type="date" data-k="tanggalMulai" value="${FP.esc(s.tanggalMulai||'')}"></div>
+        <div class="fp-field"><label class="fp-label">Tenggat</label><input class="form-input" type="date" data-k="tenggat" value="${FP.esc(s.tenggat||'')}"></div>
+        <div class="fp-field"><label class="fp-label">PIC</label><select class="form-input" data-k="picId">${FP.memberOpts(s.picId)}</select></div>
+      </div>
+      <div class="fp-field"><label class="fp-label">Deskripsi</label><textarea class="form-input" rows="2" data-k="deskripsi">${FP.esc(s.deskripsi||'')}</textarea></div>
+      <div class="fp-field"><label class="fp-label">Catatan</label><textarea class="form-input" rows="2" data-k="catatan">${FP.esc(s.catatan||'')}</textarea></div>
+      <button type="button" class="fp-btn sm danger" data-del-stage>Hapus tahapan</button>
+    </div>`;
+  }
+  function openTimelineModal(item){
+    const it=item||{};
+    const div=FP.isAdmin()?FP.divisiOpts(it.divisiId):'';
+    const html=`${FP.field('Nama proker *',FP.input('fp-tl-nama',it.nama,'text','maxlength="180"'))}
+      <div class="fp-grid">${FP.field('Divisi',`<select class="form-input" id="fp-tl-divisi">${FP.divisiOpts(it.divisiId)}</select>`)}${FP.field('PIC',`<select class="form-input" id="fp-tl-pic">${FP.memberOpts(it.picId)}</select>`)}${FP.field('Status',`<select class="form-input" id="fp-tl-status">${FP.opt(TL_STATUS,it.status||'perencanaan')}</select>`)}</div>
+      <div class="fp-grid">${FP.field('Tanggal mulai *',FP.input('fp-tl-mulai',it.tanggalMulai,'date'))}${FP.field('Tanggal selesai *',FP.input('fp-tl-selesai',it.tanggalSelesai,'date'))}</div>
+      ${FP.field('Deskripsi',FP.textarea('fp-tl-deskripsi',it.deskripsi,2))}
+      ${FP.field('Keterangan',FP.textarea('fp-tl-keterangan',it.keterangan,2))}
+      <div class="fp-section-title">Tahapan</div>
+      <div id="fpTlStages">${(it.tahapan||[]).filter(s=>!s.deleted).map(tlStageRow).join('')}</div>
+      <button type="button" class="fp-btn sm" id="fpTlAddStage">+ Tambah tahapan</button>`;
+    FP.openModal({title:(item?'Edit':'Tambah')+' Timeline Proker',html,onOpen(){
+      const stagesEl=document.getElementById('fpTlStages');
+      document.getElementById('fpTlAddStage').addEventListener('click',()=>{ stagesEl.insertAdjacentHTML('beforeend',tlStageRow({})); });
+      stagesEl.addEventListener('click',e=>{ const b=e.target.closest('[data-del-stage]'); if(b) b.closest('.fp-tl-stage').remove(); });
+    },onSave(){
+      const nama=FP.val('fp-tl-nama'), mulai=FP.val('fp-tl-mulai'), selesai=FP.val('fp-tl-selesai');
+      if(!nama) return FP.modalError('Nama proker wajib diisi.')||false;
+      if(!mulai||!selesai) return FP.modalError('Tanggal mulai dan selesai wajib diisi.')||false;
+      if(selesai<mulai) return FP.modalError('Tanggal selesai tidak boleh lebih awal dari tanggal mulai.')||false;
+      const rows=[...document.querySelectorAll('#fpTlStages .fp-tl-stage')];
+      const old=it.tahapan||[]; const oldMap=new Map(old.map(s=>[s.id,s])); const kept=new Set(); const stages=[];
+      for(const row of rows){
+        const get=k=>{ const el=row.querySelector(`[data-k="${k}"]`); return el?String(el.value||'').trim():''; };
+        const sid=row.dataset.id||FP.uid();
+        const s=Object.assign({},oldMap.get(sid)||{id:sid,deleted:false,updatedAt:0},{
+          id:sid,nama:get('nama'),deskripsi:get('deskripsi'),tanggalMulai:get('tanggalMulai'),tenggat:get('tenggat'),
+          picId:get('picId'),status:get('status')||'belum_mulai',catatan:get('catatan'),deleted:false,updatedAt:Date.now()
+        });
+        if(!s.nama) return FP.modalError('Nama tahapan wajib diisi.')||false;
+        if(s.tanggalMulai&&s.tanggalMulai<mulai) return FP.modalError('Tanggal mulai tahapan di luar rentang proker.')||false;
+        if(s.tanggalMulai&&s.tanggalMulai>selesai) return FP.modalError('Tanggal mulai tahapan di luar rentang proker.')||false;
+        if(s.tenggat&&s.tenggat<mulai) return FP.modalError('Tenggat tahapan di luar rentang proker.')||false;
+        if(s.tenggat&&s.tenggat>selesai) return FP.modalError('Tenggat tahapan di luar rentang proker.')||false;
+        if(s.tanggalMulai&&s.tenggat&&s.tenggat<s.tanggalMulai) return FP.modalError('Tenggat tahapan tidak boleh lebih awal dari tanggal mulai.')||false;
+        kept.add(sid); stages.push(s);
+      }
+      old.forEach(s=>{ if(!kept.has(s.id)) stages.push(FP.touch(Object.assign({},s,{deleted:true}))); });
+      const obj=Object.assign({},it||{id:FP.uid(),deleted:false,updatedAt:0},{
+        id:it?.id||FP.uid(),nama,divisiId:FP.val('fp-tl-divisi'),deskripsi:FP.val('fp-tl-deskripsi'),
+        tanggalMulai:mulai,tanggalSelesai:selesai,status:FP.val('fp-tl-status')||'perencanaan',picId:FP.val('fp-tl-pic'),
+        keterangan:FP.val('fp-tl-keterangan'),tahapan:stages,updatedAt:Date.now()
+      });
+      const arr=db.timelineProker; const idx=arr.findIndex(x=>x.id===obj.id); if(idx>=0) arr[idx]=obj; else arr.push(obj);
+      FP.commit(renderTimelineView); return true;
+    }});
+  }
+  function renderTimelineView(){
+    if(!FP.ensure()) return;
+    const area=document.getElementById('cultureArea'); if(!area) return;
+    const divisi=FP.state.tlDivisi||'', status=FP.state.tlStatus||'';
+    const all=FP.alive(db.timelineProker);
+    const filtered=all.filter(x=>(!divisi||x.divisiId===divisi)&&(!status||x.status===status))
+      .sort((a,b)=>String(a.tanggalMulai||'9999').localeCompare(String(b.tanggalMulai||'9999')));
+    let html=`<div class="fp-head"><div><h2 class="fp-title">Timeline Proker</h2><div class="fp-sub">Program kerja kabinet per bulan.</div></div>${FP.isAdmin()?'<button class="fp-btn primary" id="fpTlAdd">+ Tambah Proker</button>':''}</div>`;
+    html+=`<div class="fp-toolbar"><select class="form-input" id="fpTlFilterDivisi" style="max-width:190px"><option value="">Semua divisi</option>${FP.alive(db.kelompoks).map(k=>`<option value="${FP.esc(k.id)}"${k.id===divisi?' selected':''}>${FP.esc(k.name)}</option>`).join('')}</select><select class="form-input" id="fpTlFilterStatus" style="max-width:170px"><option value="">Semua status</option>${FP.opt(TL_STATUS,status)}</select></div>`;
+    if(!filtered.length){ html+='<div class="fp-empty">Belum ada proker yang cocok.</div>'; area.innerHTML=html; bindTimeline(); return; }
+    const groups=new Map();
+    filtered.forEach(x=>{ const ym=(x.tanggalMulai||'').slice(0,7)||'9999-99'; if(!groups.has(ym)) groups.set(ym,[]); groups.get(ym).push(x); });
+    [...groups.keys()].sort().forEach(ym=>{
+      html+=`<div class="fp-month">${FP.monthLabel(ym)}</div>`;
+      groups.get(ym).forEach(p=>{
+        const late=p.tanggalSelesai&&p.tanggalSelesai<FP.today()&&!['selesai','dibatalkan'].includes(p.status);
+        const stages=FP.alive(p.tahapan).sort((a,b)=>String(a.tanggalMulai||a.tenggat||'9999').localeCompare(String(b.tanggalMulai||b.tenggat||'9999')));
+        const admin=FP.isAdmin()?`<button class="fp-btn sm" data-tl-edit="${FP.esc(p.id)}">Edit</button><button class="fp-btn sm danger" data-tl-del="${FP.esc(p.id)}">Arsipkan</button>`:'';
+        html+=`<div class="fp-card"><div class="fp-between"><div><h3>${FP.esc(p.nama)}</h3><div class="fp-pill-row">${FP.badge(tlStatusLabel(p.status),tlStatusCls(p.status))}${late?FP.badge('Terlambat','red'):''}<span class="fp-small">${FP.esc(FP.dateLabel(p.tanggalMulai))} — ${FP.esc(FP.dateLabel(p.tanggalSelesai))}</span></div></div><div class="fp-row">${admin}</div></div><div class="fp-small" style="margin-top:6px">Divisi: ${FP.esc(FP.divisiName(p.divisiId))}${p.picId?' · PIC: '+FP.esc(FP.memberName(p.picId)):''}</div>${p.deskripsi?`<div class="fp-pre">${FP.esc(p.deskripsi)}</div>`:''}${p.keterangan?`<div class="fp-small">${FP.esc(p.keterangan)}</div>`:''}`;
+        if(stages.length){
+          html+=`<details class="fp-details"><summary>Tahapan (${stages.length})</summary><div style="margin-top:8px">${stages.map(s=>`<div class="fp-repeater-row" style="margin-bottom:6px"><div class="fp-between"><strong>${FP.esc(s.nama)}</strong>${FP.badge(stageStatusLabel(s.status),tlStatusCls(s.status))}</div><div class="fp-small">${[s.tanggalMulai?FP.dateLabel(s.tanggalMulai):'',s.tenggat?FP.dateLabel(s.tenggat):''].filter(Boolean).map(FP.esc).join(' → ')}${s.picId?' · '+FP.esc(FP.memberName(s.picId)):''}</div>${s.deskripsi?`<div class="fp-pre">${FP.esc(s.deskripsi)}</div>`:''}${s.catatan?`<div class="fp-small">${FP.esc(s.catatan)}</div>`:''}</div>`).join('')}</div></details>`;
+        } else html+='<div class="fp-small" style="margin-top:6px">Belum ada tahapan.</div>';
+        html+='</div>';
+      });
+    });
+    area.innerHTML=html; bindTimeline();
+  }
+  function bindTimeline(){
+    const area=document.getElementById('cultureArea');
+    const add=document.getElementById('fpTlAdd'); if(add) add.addEventListener('click',()=>openTimelineModal(null));
+    const fd=document.getElementById('fpTlFilterDivisi'); if(fd) fd.addEventListener('change',()=>{FP.state.tlDivisi=fd.value; renderTimelineView();});
+    const fs=document.getElementById('fpTlFilterStatus'); if(fs) fs.addEventListener('change',()=>{FP.state.tlStatus=fs.value; renderTimelineView();});
+    area.querySelectorAll('[data-tl-edit]').forEach(b=>b.addEventListener('click',()=>{ const p=db.timelineProker.find(x=>x.id===b.dataset.tlEdit); if(p) openTimelineModal(p); }));
+    area.querySelectorAll('[data-tl-del]').forEach(b=>b.addEventListener('click',()=>{ const p=db.timelineProker.find(x=>x.id===b.dataset.tlDel); if(!p) return; if(!confirm(`Arsipkan proker "${p.nama}"?`)) return; p.deleted=true; FP.touch(p); FP.commit(renderTimelineView); }));
+  }
+  window.renderTimelineProker=renderTimelineView;
+
+  /* ===== KPI ===== */
+  const KPI_STATUS=[['tercapai','Tercapai'],['dalam_proses','Dalam proses'],['belum_tercapai','Belum tercapai'],['tidak_relevan','Tidak relevan']];
+  const KPI_PEND_STATUS=[['terjadwal','Terjadwal'],['berjalan','Berjalan'],['selesai','Selesai']];
+  const KPI_KEY='fp_kpi_member_id';
+  function kpiLabel(list,s){ return (list.find(x=>x[0]===s)||[s,s||'-'])[1]; }
+  function kpiCls(s){ return s==='tercapai'?'green':s==='belum_tercapai'?'red':s==='dalam_proses'?'amber':'gray'; }
+  function kpiSelf(){ const id=sessionStorage.getItem(KPI_KEY); return id?(FP.alive(db.members).find(m=>m.id===id)||null):null; }
+  function kpiIndRow(r){
+    r=r||{};
+    return `<div class="fp-repeater-row fp-kpi-ind" data-id="${FP.esc(r.id||'')}">
+      <div class="fp-grid">
+        <div class="fp-field"><label class="fp-label">Anggota *</label><select class="form-input" data-k="memberId">${FP.memberOpts(r.memberId)}</select></div>
+        <div class="fp-field"><label class="fp-label">Indikator *</label><input class="form-input" data-k="indikator" value="${FP.esc(r.indikator||'')}"></div>
+        <div class="fp-field"><label class="fp-label">Target *</label><input class="form-input" type="number" step="any" min="0" data-k="target" value="${FP.esc(r.target==null?'':r.target)}"></div>
+        <div class="fp-field"><label class="fp-label">Realisasi *</label><input class="form-input" type="number" step="any" min="0" data-k="realisasi" value="${FP.esc(r.realisasi==null?'':r.realisasi)}"></div>
+        <div class="fp-field"><label class="fp-label">Satuan</label><input class="form-input" data-k="satuan" value="${FP.esc(r.satuan||'')}" placeholder="mis. tugas"></div>
+        <div class="fp-field"><label class="fp-label">Bobot (%)</label><input class="form-input" type="number" step="any" min="0" max="100" data-k="bobot" value="${FP.esc(r.bobot==null?'':r.bobot)}"></div>
+        <div class="fp-field"><label class="fp-label">Status</label><select class="form-input" data-k="status">${FP.opt(KPI_STATUS,r.status||'dalam_proses')}</select></div>
+      </div>
+      <div class="fp-field"><label class="fp-label">Catatan</label><input class="form-input" data-k="catatan" value="${FP.esc(r.catatan||'')}"></div>
+      <button type="button" class="fp-btn sm danger" data-del-row>Hapus indikator</button>
+    </div>`;
+  }
+  function kpiPendRow(r){
+    r=r||{};
+    return `<div class="fp-repeater-row fp-kpi-pend" data-id="${FP.esc(r.id||'')}">
+      <div class="fp-grid">
+        <div class="fp-field"><label class="fp-label">Anggota *</label><select class="form-input" data-k="memberId">${FP.memberOpts(r.memberId)}</select></div>
+        <div class="fp-field"><label class="fp-label">Tanggal *</label><input class="form-input" type="date" data-k="tanggal" value="${FP.esc(r.tanggal||'')}"></div>
+        <div class="fp-field"><label class="fp-label">Tindak lanjut</label><input class="form-input" data-k="tindakLanjut" value="${FP.esc(r.tindakLanjut||'')}"></div>
+        <div class="fp-field"><label class="fp-label">Tanggal evaluasi</label><input class="form-input" type="date" data-k="tanggalEvaluasi" value="${FP.esc(r.tanggalEvaluasi||'')}"></div>
+        <div class="fp-field"><label class="fp-label">Status</label><select class="form-input" data-k="status">${FP.opt(KPI_PEND_STATUS,r.status||'terjadwal')}</select></div>
+      </div>
+      <div class="fp-field"><label class="fp-label">Kebutuhan / permasalahan *</label><textarea class="form-input" rows="2" data-k="kebutuhan">${FP.esc(r.kebutuhan||'')}</textarea></div>
+      <button type="button" class="fp-btn sm danger" data-del-row>Hapus pendampingan</button>
+    </div>`;
+  }
+  function openKpiModal(item){
+    const it=item||{};
+    const html=`${FP.field('Nama periode *',FP.input('fp-k-nama',it.namaPeriode,'text','placeholder="mis. KPI Bulan Januari"'))}
+      <div class="fp-grid">${FP.field('Periode mulai *',FP.input('fp-k-mulai',it.periodeMulai,'date'))}${FP.field('Periode selesai *',FP.input('fp-k-selesai',it.periodeSelesai,'date'))}${FP.field('Divisi',`<select class="form-input" id="fp-k-divisi">${FP.divisiOpts(it.divisiId)}</select>`)}${FP.field('Penilai',`<select class="form-input" id="fp-k-penilai">${FP.memberOpts(it.penilaiId)}</select>`)}</div>
+      ${FP.field('Catatan umum',FP.textarea('fp-k-catatan',it.catatanUmum,2))}
+      <div class="fp-section-title">Indikator KPI</div>
+      <div id="fpKpiInds">${(it.indikator||[]).filter(x=>!x.deleted).map(kpiIndRow).join('')}</div>
+      <button type="button" class="fp-btn sm" id="fpKpiAddInd">+ Tambah indikator</button>
+      <div class="fp-section-title">Pendampingan (opsional)</div>
+      <div id="fpKpiPends">${(it.pendampingan||[]).filter(x=>!x.deleted).map(kpiPendRow).join('')}</div>
+      <button type="button" class="fp-btn sm" id="fpKpiAddPend">+ Tambah pendampingan</button>`;
+    FP.openModal({title:(item?'Edit':'Tambah')+' KPI',html,onOpen(){
+      const inds=document.getElementById('fpKpiInds'), pends=document.getElementById('fpKpiPends');
+      document.getElementById('fpKpiAddInd').addEventListener('click',()=>inds.insertAdjacentHTML('beforeend',kpiIndRow({})));
+      document.getElementById('fpKpiAddPend').addEventListener('click',()=>pends.insertAdjacentHTML('beforeend',kpiPendRow({})));
+      inds.addEventListener('click',e=>{ const b=e.target.closest('[data-del-row]'); if(b) b.closest('.fp-kpi-ind').remove(); });
+      pends.addEventListener('click',e=>{ const b=e.target.closest('[data-del-row]'); if(b) b.closest('.fp-kpi-pend').remove(); });
+    },onSave(){
+      const nama=FP.val('fp-k-nama'), mulai=FP.val('fp-k-mulai'), selesai=FP.val('fp-k-selesai');
+      if(!nama) return FP.modalError('Nama periode wajib diisi.')||false;
+      if(!mulai||!selesai) return FP.modalError('Periode mulai dan selesai wajib diisi.')||false;
+      if(selesai<mulai) return FP.modalError('Periode selesai tidak boleh lebih awal dari periode mulai.')||false;
+      const oldInd=it.indikator||[], oldPend=it.pendampingan||[];
+      const oldIndMap=new Map(oldInd.map(x=>[x.id,x])), oldPendMap=new Map(oldPend.map(x=>[x.id,x]));
+      const keptI=new Set(), keptP=new Set(), indikator=[], pendampingan=[];
+      for(const row of [...document.querySelectorAll('#fpKpiInds .fp-kpi-ind')]){
+        const get=k=>{ const el=row.querySelector(`[data-k="${k}"]`); return el?String(el.value||'').trim():''; };
+        const id=row.dataset.id||FP.uid(); const memberId=get('memberId'), indikatorNama=get('indikator'), target=get('target'), realisasi=get('realisasi'), bobot=get('bobot');
+        if(!memberId) return FP.modalError('Anggota tiap indikator wajib dipilih.')||false;
+        if(!indikatorNama) return FP.modalError('Nama indikator wajib diisi.')||false;
+        if(target===''||!isFinite(Number(target))||Number(target)<0) return FP.modalError('Target indikator harus angka >= 0.')||false;
+        if(realisasi===''||!isFinite(Number(realisasi))||Number(realisasi)<0) return FP.modalError('Realisasi indikator harus angka >= 0.')||false;
+        if(bobot!==''&&(!isFinite(Number(bobot))||Number(bobot)<0||Number(bobot)>100)) return FP.modalError('Bobot harus 0 sampai 100.')||false;
+        const obj=Object.assign({},oldIndMap.get(id)||{id,deleted:false,updatedAt:0},{id,memberId,indikator:indikatorNama,target:Number(target),realisasi:Number(realisasi),satuan:get('satuan'),bobot:bobot===''?null:Number(bobot),status:get('status')||'dalam_proses',catatan:get('catatan'),deleted:false,updatedAt:Date.now()});
+        keptI.add(id); indikator.push(obj);
+      }
+      oldInd.forEach(x=>{ if(!keptI.has(x.id)) indikator.push(FP.touch(Object.assign({},x,{deleted:true}))); });
+      for(const row of [...document.querySelectorAll('#fpKpiPends .fp-kpi-pend')]){
+        const get=k=>{ const el=row.querySelector(`[data-k="${k}"]`); return el?String(el.value||'').trim():''; };
+        const id=row.dataset.id||FP.uid(); const memberId=get('memberId'), tanggal=get('tanggal'), tanggalEvaluasi=get('tanggalEvaluasi'), kebutuhan=get('kebutuhan');
+        if(!memberId) return FP.modalError('Anggota tiap pendampingan wajib dipilih.')||false;
+        if(!tanggal) return FP.modalError('Tanggal pendampingan wajib diisi.')||false;
+        if(!kebutuhan) return FP.modalError('Kebutuhan pendampingan wajib diisi.')||false;
+        if(tanggalEvaluasi&&tanggalEvaluasi<tanggal) return FP.modalError('Tanggal evaluasi tidak boleh lebih awal dari tanggal pendampingan.')||false;
+        const obj=Object.assign({},oldPendMap.get(id)||{id,deleted:false,updatedAt:0},{id,memberId,tanggal,kebutuhan,tindakLanjut:get('tindakLanjut'),tanggalEvaluasi,status:get('status')||'terjadwal',deleted:false,updatedAt:Date.now()});
+        keptP.add(id); pendampingan.push(obj);
+      }
+      oldPend.forEach(x=>{ if(!keptP.has(x.id)) pendampingan.push(FP.touch(Object.assign({},x,{deleted:true}))); });
+      const obj=Object.assign({},it||{id:FP.uid(),deleted:false,updatedAt:0},{id:it?.id||FP.uid(),namaPeriode:nama,periodeMulai:mulai,periodeSelesai:selesai,divisiId:FP.val('fp-k-divisi'),penilaiId:FP.val('fp-k-penilai'),catatanUmum:FP.val('fp-k-catatan'),indikator,pendampingan,updatedAt:Date.now()});
+      const arr=db.kpi; const idx=arr.findIndex(x=>x.id===obj.id); if(idx>=0) arr[idx]=obj; else arr.push(obj);
+      FP.commit(renderKpiView); return true;
+    }});
+  }
+  function renderKpiView(){
+    if(!FP.ensure()) return;
+    const area=document.getElementById('kpiArea'); if(!area) return;
+    const admin=FP.isAdmin();
+    let html=`<div class="fp-head"><div><h2 class="fp-title">KPI</h2><div class="fp-sub">Penilaian kinerja pengurus per periode.</div></div><div class="fp-row">${admin?'<button class="fp-btn primary" id="fpKpiAdd">+ Tambah Periode</button>':(kpiSelf()?'<button class="fp-btn sm" id="fpKpiChangeName">Ganti nama</button>':'')}</div></div>`;
+    if(!admin){
+      const self=kpiSelf();
+      if(!self){
+        html+=`<div class="fp-card" style="max-width:460px"><h3>Akses KPI</h3><div class="fp-muted" style="margin-bottom:8px">Masukkan nama anggota untuk melihat KPI milikmu.</div><input class="form-input" id="fpKpiGateName" list="fpKpiMembers" placeholder="Nama anggota" autocomplete="off"><datalist id="fpKpiMembers">${FP.alive(db.members).map(m=>`<option value="${FP.esc(m.name)}"></option>`).join('')}</datalist><div class="fp-err" id="fpKpiGateErr"></div><button class="fp-btn primary" id="fpKpiGateBtn" style="margin-top:8px">Buka</button></div>`;
+        area.innerHTML=html;
+        const btn=document.getElementById('fpKpiGateBtn'), inp=document.getElementById('fpKpiGateName'), err=document.getElementById('fpKpiGateErr');
+        const submit=()=>{ const val=(inp.value||'').trim().toLowerCase(); const m=FP.alive(db.members).find(x=>x.name.trim().toLowerCase()===val); if(!m){ err.textContent='Nama tidak ditemukan di data anggota.'; err.style.display='block'; return; } sessionStorage.setItem(KPI_KEY,m.id); renderKpiView(); };
+        btn.addEventListener('click',submit); inp.addEventListener('keydown',e=>{ if(e.key==='Enter') submit(); });
+        return;
+      }
+    }
+    const self=admin?null:kpiSelf();
+    const bindKpiHeader=()=>{
+      const ch=document.getElementById('fpKpiChangeName'); if(ch) ch.addEventListener('click',()=>{ sessionStorage.removeItem(KPI_KEY); renderKpiView(); });
+      const a=document.getElementById('fpKpiAdd'); if(a) a.addEventListener('click',()=>openKpiModal(null));
+    };
+    const periods=FP.alive(db.kpi).sort((a,b)=>String(b.periodeMulai||'').localeCompare(String(a.periodeMulai||'')));
+    if(!periods.length){ area.innerHTML=html+'<div class="fp-empty">Belum ada data KPI.</div>'; bindKpiHeader(); return; }
+    let shown=0;
+    periods.forEach(k=>{
+      const allInd=FP.alive(k.indikator||[]), allPend=FP.alive(k.pendampingan||[]);
+      const inds=self?allInd.filter(x=>x.memberId===self.id):allInd;
+      const pends=self?allPend.filter(x=>x.memberId===self.id):allPend;
+      if(self&&!inds.length&&!pends.length) return;
+      shown++;
+      const byMember={};
+      inds.forEach(i=>{ const m=byMember[i.memberId]=byMember[i.memberId]||{total:0,tercapai:0,belum:0,proses:0}; m.total++; if(i.status==='tercapai') m.tercapai++; else if(i.status==='belum_tercapai') m.belum++; else if(i.status==='dalam_proses') m.proses++; });
+      const summary=Object.keys(byMember).map(mid=>{ const x=byMember[mid]; return `<span class="fp-small"><strong>${FP.esc(FP.memberName(mid))}</strong>: ${x.tercapai}/${x.total} tercapai${x.belum?` · ${x.belum} belum`:''}</span>`; }).join(' · ');
+      const adminBtns=admin?`<button class="fp-btn sm" data-kpi-edit="${FP.esc(k.id)}">Edit</button><button class="fp-btn sm danger" data-kpi-del="${FP.esc(k.id)}">Arsipkan</button>`:'';
+      html+=`<div class="fp-card"><div class="fp-between"><div><h3>${FP.esc(k.namaPeriode)}</h3><div class="fp-small">${FP.esc(FP.dateLabel(k.periodeMulai))} — ${FP.esc(FP.dateLabel(k.periodeSelesai))}${k.divisiId?' · '+FP.esc(FP.divisiName(k.divisiId)):''}${k.penilaiId?' · Penilai: '+FP.esc(FP.memberName(k.penilaiId)):''}</div></div><div class="fp-row">${adminBtns}</div></div>`;
+      if(k.catatanUmum) html+=`<div class="fp-pre">${FP.esc(k.catatanUmum)}</div>`;
+      if(summary) html+=`<div style="margin-top:7px">${summary}</div>`;
+      if(inds.length){
+        html+=`<div class="fp-scroll" style="margin-top:8px"><table class="fp-table"><thead><tr><th>Anggota</th><th>Indikator</th><th>Target</th><th>Realisasi</th><th>Satuan</th><th>Bobot</th><th>Status</th><th>Catatan</th></tr></thead><tbody>${inds.map(i=>`<tr><td>${FP.esc(FP.memberName(i.memberId))}</td><td>${FP.esc(i.indikator)}</td><td>${FP.esc(i.target)}</td><td>${FP.esc(i.realisasi)}</td><td>${FP.esc(i.satuan||'-')}</td><td>${i.bobot==null?'-':FP.esc(i.bobot)+'%'}</td><td>${FP.badge(kpiLabel(KPI_STATUS,i.status),kpiCls(i.status))}</td><td>${FP.esc(i.catatan||'-')}</td></tr>`).join('')}</tbody></table></div>`;
+      } else html+='<div class="fp-small" style="margin-top:8px">Belum ada indikator.</div>';
+      if(pends.length){
+        html+=`<div class="fp-section-title">Pendampingan</div><div class="fp-scroll"><table class="fp-table"><thead><tr><th>Anggota</th><th>Tanggal</th><th>Kebutuhan</th><th>Tindak lanjut</th><th>Evaluasi</th><th>Status</th></tr></thead><tbody>${pends.map(p=>`<tr><td>${FP.esc(FP.memberName(p.memberId))}</td><td>${FP.esc(FP.dateLabel(p.tanggal))}</td><td>${FP.esc(p.kebutuhan)}</td><td>${FP.esc(p.tindakLanjut||'-')}</td><td>${FP.esc(FP.dateLabel(p.tanggalEvaluasi))}</td><td>${FP.badge(kpiLabel(KPI_PEND_STATUS,p.status),p.status==='selesai'?'green':p.status==='berjalan'?'amber':'gray')}</td></tr>`).join('')}</tbody></table></div>`;
+      }
+      html+='</div>';
+    });
+    if(self&&!shown) html+='<div class="fp-empty">Belum ada KPI untuk anggota ini.</div>';
+    area.innerHTML=html;
+    bindKpiHeader();
+    area.querySelectorAll('[data-kpi-edit]').forEach(b=>b.addEventListener('click',()=>{ const k=db.kpi.find(x=>x.id===b.dataset.kpiEdit); if(k) openKpiModal(k); }));
+    area.querySelectorAll('[data-kpi-del]').forEach(b=>b.addEventListener('click',()=>{ const k=db.kpi.find(x=>x.id===b.dataset.kpiDel); if(!k) return; if(!confirm(`Arsipkan periode "${k.namaPeriode}"?`)) return; k.deleted=true; FP.touch(k); FP.commit(renderKpiView); }));
+  }
+  window.renderKPI=renderKpiView;
+
+  /* ===== MEDIA CENTER ===== */
+  const MED_CATS=[['aset','Aset'],['template','Template'],['konten','Konten'],['brand_guide','Brand Guide'],['dokumentasi','Dokumentasi']];
+  const MED_JENIS=[['link','Link'],['teks','Teks']];
+  function medCatLabel(v){ return (MED_CATS.find(x=>x[0]===v)||[v,v||'-'])[1]; }
+  function medItemRow(it){
+    it=it||{jenis:'link'};
+    const jenis=it.jenis==='teks'?'teks':'link';
+    return `<div class="fp-repeater-row fp-med-item" data-id="${FP.esc(it.id||'')}">
+      <div class="fp-grid">
+        <div class="fp-field"><label class="fp-label">Nama item *</label><input class="form-input" data-k="nama" value="${FP.esc(it.nama||'')}"></div>
+        <div class="fp-field"><label class="fp-label">Jenis item</label><select class="form-input" data-k="jenis">${FP.opt(MED_JENIS,jenis)}</select></div>
+      </div>
+      <div class="fp-field" data-for="link"><label class="fp-label">Link *</label><input class="form-input" type="url" data-k="link" value="${FP.esc(it.link||'')}" placeholder="https://..."></div>
+      <div class="fp-field" data-for="teks"><label class="fp-label">Isi teks *</label><textarea class="form-input" rows="3" data-k="isiTeks">${FP.esc(it.isiTeks||'')}</textarea></div>
+      <div class="fp-field"><label class="fp-label">Keterangan</label><input class="form-input" data-k="keterangan" value="${FP.esc(it.keterangan||'')}"></div>
+      <button type="button" class="fp-btn sm danger" data-del-row>Hapus item</button>
+    </div>`;
+  }
+  function medToggleRow(row){
+    const jenis=(row.querySelector('[data-k="jenis"]')||{}).value||'link';
+    row.querySelectorAll('[data-for]').forEach(el=>{ el.style.display=el.dataset.for===jenis?'flex':'none'; });
+  }
+  function openMediaModal(item){
+    const it=item||{};
+    const html=`${FP.field('Kategori *',`<select class="form-input" id="fp-m-kategori">${FP.opt(MED_CATS,it.kategori||'aset')}</select>`)}
+      ${FP.field('Nama media / aset *',FP.input('fp-m-nama',it.nama,'text','maxlength="180"'))}
+      ${FP.field('Deskripsi',FP.textarea('fp-m-deskripsi',it.deskripsi,2))}
+      <div class="fp-grid">${FP.field('Thumbnail URL',FP.input('fp-m-thumb',it.thumbnailUrl,'url',`placeholder="https://..."`))}${FP.field('Tanggal dibuat',FP.input('fp-m-tanggal',it.tanggalDibuat||FP.today(),'date'))}${FP.field('Penanggung jawab',`<select class="form-input" id="fp-m-pj">${FP.memberOpts(it.penanggungJawabId)}</select>`)}</div>
+      <div class="fp-section-title">Item</div>
+      <div id="fpMedItems">${(it.items||[]).filter(x=>!x.deleted).map(medItemRow).join('')}</div>
+      <button type="button" class="fp-btn sm" id="fpMedAddItem">+ Tambah item</button>`;
+    FP.openModal({title:(item?'Edit':'Tambah')+' Media Center',html,onOpen(){
+      const wrap=document.getElementById('fpMedItems');
+      wrap.querySelectorAll('.fp-med-item').forEach(medToggleRow);
+      document.getElementById('fpMedAddItem').addEventListener('click',()=>{ wrap.insertAdjacentHTML('beforeend',medItemRow({})); medToggleRow(wrap.lastElementChild); });
+      wrap.addEventListener('change',e=>{ if(e.target.matches('[data-k="jenis"]')) medToggleRow(e.target.closest('.fp-med-item')); });
+      wrap.addEventListener('click',e=>{ const b=e.target.closest('[data-del-row]'); if(b) b.closest('.fp-med-item').remove(); });
+    },onSave(){
+      const nama=FP.val('fp-m-nama'), thumb=FP.val('fp-m-thumb');
+      if(!nama) return FP.modalError('Nama media wajib diisi.')||false;
+      if(thumb&&!FP.validUrl(thumb)) return FP.modalError('Thumbnail harus URL http:// atau https://.')||false;
+      const old=it.items||[]; const oldMap=new Map(old.map(x=>[x.id,x])); const kept=new Set(), items=[];
+      for(const row of [...document.querySelectorAll('#fpMedItems .fp-med-item')]){
+        const get=k=>{ const el=row.querySelector(`[data-k="${k}"]`); return el?String(el.value||'').trim():''; };
+        const id=row.dataset.id||FP.uid(); const namaItem=get('nama'), jenis=get('jenis')==='teks'?'teks':'link', link=get('link'), isiTeks=get('isiTeks');
+        if(!namaItem) return FP.modalError('Nama item wajib diisi.')||false;
+        if(jenis==='link'&&!FP.validUrl(link)) return FP.modalError('Link item harus URL http:// atau https://.')||false;
+        if(jenis==='teks'&&!isiTeks) return FP.modalError('Isi teks item wajib diisi.')||false;
+        const obj=Object.assign({},oldMap.get(id)||{id,deleted:false,updatedAt:0},{id,nama:namaItem,jenis,link:jenis==='link'?link:'',isiTeks:jenis==='teks'?isiTeks:'',keterangan:get('keterangan'),deleted:false,updatedAt:Date.now()});
+        kept.add(id); items.push(obj);
+      }
+      old.forEach(x=>{ if(!kept.has(x.id)) items.push(FP.touch(Object.assign({},x,{deleted:true}))); });
+      const obj=Object.assign({},it||{id:FP.uid(),deleted:false,updatedAt:0},{id:it?.id||FP.uid(),kategori:FP.val('fp-m-kategori'),nama,deskripsi:FP.val('fp-m-deskripsi'),thumbnailUrl:thumb,tanggalDibuat:FP.val('fp-m-tanggal'),penanggungJawabId:FP.val('fp-m-pj'),items,updatedAt:Date.now()});
+      const arr=db.mediaCenter; const idx=arr.findIndex(x=>x.id===obj.id); if(idx>=0) arr[idx]=obj; else arr.push(obj);
+      FP.commit(renderMediaView); return true;
+    }});
+  }
+  function renderMediaView(){
+    if(!FP.ensure()) return;
+    const area=document.getElementById('mediaArea'); if(!area) return;
+    const admin=FP.isAdmin(), q=(FP.state.mediaQ||'').toLowerCase(), cat=FP.state.mediaKategori||'';
+    const list=FP.alive(db.mediaCenter).filter(x=>(!cat||x.kategori===cat)&&(!q||[x.nama,x.deskripsi,...(x.items||[]).map(i=>i.nama+' '+(i.isiTeks||''))].join(' ').toLowerCase().includes(q)));
+    let html=`<div class="fp-head"><div><h2 class="fp-title">Media Center</h2><div class="fp-sub">Aset digital, template, konten, dan panduan kreatif.</div></div>${admin?'<button class="fp-btn primary" id="fpMedAdd">+ Tambah Media</button>':''}</div>
+      <div class="fp-toolbar"><input class="form-input" id="fpMediaQ" placeholder="Cari media..." value="${FP.esc(FP.state.mediaQ||'')}" style="max-width:240px"/><select class="form-input" id="fpMediaCat" style="max-width:190px"><option value="">Semua kategori</option>${FP.opt(MED_CATS,cat)}</select></div>`;
+    if(!list.length) html+='<div class="fp-empty">Belum ada media yang cocok.</div>';
+    list.forEach(m=>{
+      const thumb=FP.safeUrl(m.thumbnailUrl);
+      const adminBtns=admin?`<button class="fp-btn sm" data-med-edit="${FP.esc(m.id)}">Edit</button><button class="fp-btn sm danger" data-med-del="${FP.esc(m.id)}">Arsipkan</button>`:'';
+      const items=FP.alive(m.items||[]);
+      html+=`<div class="fp-card"><div class="fp-between"><div><h3>${FP.esc(m.nama)}</h3><div class="fp-pill-row">${FP.badge(medCatLabel(m.kategori))}<span class="fp-small">${FP.esc(FP.dateLabel(m.tanggalDibuat))}</span>${m.penanggungJawabId?`<span class="fp-small">PJ: ${FP.esc(FP.memberName(m.penanggungJawabId))}</span>`:''}</div></div><div class="fp-row">${adminBtns}</div></div>${m.deskripsi?`<div class="fp-pre">${FP.esc(m.deskripsi)}</div>`:''}${thumb?`<div style="margin-top:7px"><a class="fp-link" href="${thumb}" target="_blank" rel="noopener">Lihat thumbnail</a></div>`:''}`;
+      if(items.length) html+=`<div style="margin-top:8px">${items.map(it=>`<div class="fp-repeater-row" style="margin-bottom:6px"><div class="fp-between"><strong>${FP.esc(it.nama)}</strong>${FP.badge(it.jenis==='teks'?'Teks':'Link','gray')}</div>${it.jenis==='teks'?`<div class="fp-pre">${FP.esc(it.isiTeks||'')}</div>`:`<div style="margin-top:4px">${FP.link(it.link,it.link)}</div>`}${it.keterangan?`<div class="fp-small">${FP.esc(it.keterangan)}</div>`:''}</div>`).join('')}</div>`;
+      else html+='<div class="fp-small" style="margin-top:6px">Belum ada item.</div>';
+      html+='</div>';
+    });
+    area.innerHTML=html;
+    const add=document.getElementById('fpMedAdd'); if(add) add.addEventListener('click',()=>openMediaModal(null));
+    const catEl=document.getElementById('fpMediaCat'); if(catEl) catEl.addEventListener('change',()=>{FP.state.mediaKategori=catEl.value; renderMediaView();});
+    const qEl=document.getElementById('fpMediaQ'); if(qEl) qEl.addEventListener('input',()=>{ FP.state.mediaQ=qEl.value; const pos=qEl.selectionStart; renderMediaView(); const nq=document.getElementById('fpMediaQ'); if(nq){ nq.focus(); try{nq.setSelectionRange(pos,pos);}catch(e){} } });
+    area.querySelectorAll('[data-med-edit]').forEach(b=>b.addEventListener('click',()=>{ const m=db.mediaCenter.find(x=>x.id===b.dataset.medEdit); if(m) openMediaModal(m); }));
+    area.querySelectorAll('[data-med-del]').forEach(b=>b.addEventListener('click',()=>{ const m=db.mediaCenter.find(x=>x.id===b.dataset.medDel); if(!m) return; if(!confirm(`Arsipkan media "${m.nama}"?`)) return; m.deleted=true; FP.touch(m); FP.commit(renderMediaView); }));
+  }
+  window.renderMediaCenter=renderMediaView;
+
+  /* ===== ASPIRASI ===== */
+  const ASP_KAT=[['akademik','Akademik'],['organisasi','Organisasi'],['fasilitas','Fasilitas'],['kegiatan','Kegiatan'],['layanan','Layanan'],['lainnya','Lainnya']];
+  const ASP_PRIV=[['umum','Umum'],['terbatas','Terbatas'],['rahasia','Rahasia']];
+  const ASP_STATUS=[['diterima','Diterima'],['ditinjau','Ditinjau'],['diteruskan','Diteruskan'],['diproses','Diproses'],['selesai','Selesai'],['tidak_dapat_ditindaklanjuti','Tidak dapat ditindaklanjuti']];
+  function aspLabel(list,s){ return (list.find(x=>x[0]===s)||[s,s||'-'])[1]; }
+  function aspCls(s){ return s==='selesai'?'green':s==='tidak_dapat_ditindaklanjuti'?'red':s==='diproses'||s==='diteruskan'?'amber':'gray'; }
+  function aspFollowupRow(r){
+    r=r||{};
+    return `<div class="fp-repeater-row fp-asp-fu" data-id="${FP.esc(r.id||'')}">
+      <div class="fp-grid">
+        <div class="fp-field"><label class="fp-label">Tanggal *</label><input class="form-input" type="date" data-k="tanggal" value="${FP.esc(r.tanggal||FP.today())}"></div>
+        <div class="fp-field"><label class="fp-label">Petugas</label><select class="form-input" data-k="petugasId">${FP.memberOpts(r.petugasId)}</select></div>
+        <div class="fp-field"><label class="fp-label">Divisi</label><select class="form-input" data-k="divisiId">${FP.divisiOpts(r.divisiId)}</select></div>
+        <div class="fp-field"><label class="fp-label">Status</label><select class="form-input" data-k="status">${FP.opt(ASP_STATUS,r.status||'ditinjau')}</select></div>
+      </div>
+      <div class="fp-field"><label class="fp-label">Catatan / tindak lanjut</label><textarea class="form-input" rows="2" data-k="catatan">${FP.esc(r.catatan||'')}</textarea></div>
+      <div class="fp-field"><label class="fp-label">Alasan (wajib jika tidak dapat ditindaklanjuti)</label><textarea class="form-input" rows="2" data-k="alasan">${FP.esc(r.alasan||'')}</textarea></div>
+      <button type="button" class="fp-btn sm danger" data-del-row>Hapus tindak lanjut</button>
+    </div>`;
+  }
+  function openAspirasiModal(item){
+    const it=item||{};
+    const html=`<div class="fp-card" style="margin-bottom:12px"><h3>${FP.esc(it.judul||'-')}</h3><div class="fp-pill-row">${FP.badge(aspLabel(ASP_KAT,it.kategori),'gray')}${FP.badge(aspLabel(ASP_PRIV,it.privasi),'gray')}<span class="fp-small">${FP.esc(FP.dateLabel(it.tanggalMasuk))}</span></div><div class="fp-pre">${FP.esc(it.isi||'')}</div>${it.lampiranUrl?`<div class="fp-small">Lampiran: ${FP.link(it.lampiranUrl)}</div>`:''}</div>
+      <div class="fp-grid">${FP.field('Status aspirasi *',`<select class="form-input" id="fp-asp-mstatus">${FP.opt(ASP_STATUS,it.status||'diterima')}</select>`)}${FP.field('Privasi',`<select class="form-input" id="fp-asp-mpriv">${FP.opt(ASP_PRIV,it.privasi||'umum')}</select>`)}</div>
+      ${FP.field('Alasan (wajib jika status tidak dapat ditindaklanjuti)',FP.textarea('fp-asp-malasan',it.alasan||'',2))}
+      <div class="fp-section-title">Tindak Lanjut</div>
+      <div id="fpAspFu">${(it.tindakLanjut||[]).filter(x=>!x.deleted).map(aspFollowupRow).join('')}</div>
+      <button type="button" class="fp-btn sm" id="fpAspAddFu">+ Tambah tindak lanjut</button>`;
+    FP.openModal({title:'Kelola Aspirasi',html,onOpen(){
+      const wrap=document.getElementById('fpAspFu');
+      document.getElementById('fpAspAddFu').addEventListener('click',()=>wrap.insertAdjacentHTML('beforeend',aspFollowupRow({})));
+      wrap.addEventListener('click',e=>{ const b=e.target.closest('[data-del-row]'); if(b) b.closest('.fp-asp-fu').remove(); });
+    },onSave(){
+      const status=FP.val('fp-asp-mstatus'), alasanUtama=FP.val('fp-asp-malasan');
+      if(status==='tidak_dapat_ditindaklanjuti'&&!alasanUtama) return FP.modalError('Alasan wajib diisi untuk aspirasi yang tidak dapat ditindaklanjuti.')||false;
+      const old=it.tindakLanjut||[]; const oldMap=new Map(old.map(x=>[x.id,x])); const kept=new Set(), fu=[];
+      for(const row of [...document.querySelectorAll('#fpAspFu .fp-asp-fu')]){
+        const get=k=>{ const el=row.querySelector(`[data-k="${k}"]`); return el?String(el.value||'').trim():''; };
+        const id=row.dataset.id||FP.uid(); const tanggal=get('tanggal'), st=get('status')||'ditinjau', alasan=get('alasan');
+        if(!tanggal) return FP.modalError('Tanggal tindak lanjut wajib diisi.')||false;
+        if(st==='tidak_dapat_ditindaklanjuti'&&!alasan) return FP.modalError('Alasan tindak lanjut wajib diisi jika tidak dapat ditindaklanjuti.')||false;
+        const obj=Object.assign({},oldMap.get(id)||{id,updatedAt:0},{id,tanggal,petugasId:get('petugasId'),catatan:get('catatan'),divisiId:get('divisiId'),status:st,alasan,updatedAt:Date.now()});
+        kept.add(id); fu.push(obj);
+      }
+      old.forEach(x=>{ if(!kept.has(x.id)) fu.push(FP.touch(Object.assign({},x,{deleted:true}))); });
+      const idx=db.aspirasi.findIndex(x=>x.id===it.id);
+      if(idx>=0) db.aspirasi[idx]=Object.assign({},db.aspirasi[idx],{status,privasi:FP.val('fp-asp-mpriv')||'umum',alasan:alasanUtama,tindakLanjut:fu,updatedAt:Date.now()});
+      FP.commit(renderAspirasiView); return true;
+    }});
+  }
+  function renderAspirasiView(){
+    if(!FP.ensure()) return;
+    const area=document.getElementById('aspirasiArea'); if(!area) return;
+    const admin=FP.isAdmin();
+    if(!admin){
+      let html=`<div class="fp-head"><div><h2 class="fp-title">Aspirasi</h2><div class="fp-sub">Sampaikan aspirasi, saran, kritik, atau keluhan untuk HIMA.</div></div></div>`;
+      if(FP.state.aspMsg) html+=`<div class="fp-card" style="border-color:rgba(52,211,153,.4)"><div class="fp-pre" style="color:#34d399">${FP.esc(FP.state.aspMsg)}</div></div>`;
+      html+=`<div class="fp-card" style="max-width:640px"><h3>Kirim Aspirasi</h3>${FP.field('Judul aspirasi *',FP.input('fpAJudul','','text','maxlength="180"'))}<div class="fp-grid">${FP.field('Kategori *',`<select class="form-input" id="fpAKategori">${FP.opt(ASP_KAT,'akademik')}</select>`)}${FP.field('Privasi',`<select class="form-input" id="fpAPrivasi">${FP.opt(ASP_PRIV,'umum')}</select>`)}</div>${FP.field('Isi aspirasi *',FP.textarea('fpAIsi','',4))}<div class="fp-grid">${FP.field('Nama pengirim (opsional)',FP.input('fpAPengirim','','text','maxlength="100" placeholder="Nama kamu"'))}${FP.field('Lampiran URL (opsional)',FP.input('fpALampiran','','url','placeholder="https://..."'))}</div><div class="fp-check" style="margin:4px 0 12px"><input type="checkbox" id="fpAAnonim" checked><label for="fpAAnonim">Kirim sebagai anonim</label></div><div class="fp-err" id="fpAErr"></div><button class="fp-btn primary" id="fpASubmit">Kirim Aspirasi</button></div>`;
+      area.innerHTML=html;
+      const anon=document.getElementById('fpAAnonim'), peng=document.getElementById('fpAPengirim');
+      const toggle=()=>{ peng.disabled=anon.checked; if(anon.checked) peng.value=''; }; toggle(); anon.addEventListener('change',toggle);
+      document.getElementById('fpASubmit').addEventListener('click',()=>{
+        FP.state.aspMsg=''; const err=document.getElementById('fpAErr');
+        const judul=FP.val('fpAJudul'), isi=FP.val('fpAIsi'), lampiran=FP.val('fpALampiran');
+        if(!judul||!isi){ err.textContent='Judul dan isi aspirasi wajib diisi.'; err.style.display='block'; return; }
+        if(lampiran&&!FP.validUrl(lampiran)){ err.textContent='Lampiran harus URL http:// atau https://.'; err.style.display='block'; return; }
+        const obj={id:FP.uid(),judul,kategori:FP.val('fpAKategori'),isi,tanggalMasuk:FP.today(),anonim:anon.checked,pengirimMemberId:null,pengirimNama:anon.checked?null:peng.value.trim(),lampiranUrl:lampiran,privasi:FP.val('fpAPrivasi'),status:'diterima',alasan:'',tindakLanjut:[],deleted:false,updatedAt:Date.now()};
+        db.aspirasi.push(obj); save(); renderSidebar(); FP.state.aspMsg='Aspirasi berhasil dikirim.'; renderAspirasiView();
+      });
+      return;
+    }
+    const status=FP.state.aspStatus||'';
+    const list=FP.alive(db.aspirasi).filter(x=>!status||x.status===status).sort((a,b)=>String(b.tanggalMasuk||'').localeCompare(String(a.tanggalMasuk||'')));
+    let html=`<div class="fp-head"><div><h2 class="fp-title">Aspirasi</h2><div class="fp-sub">Daftar aspirasi dan tindak lanjut (khusus Admin).</div></div></div><div class="fp-toolbar"><select class="form-input" id="fpAspFilter" style="max-width:220px"><option value="">Semua status</option>${FP.opt(ASP_STATUS,status)}</select></div>`;
+    if(!list.length) html+='<div class="fp-empty">Belum ada aspirasi.</div>';
+    list.forEach(a=>{
+      const sender=a.anonim?'Anonim':(a.pengirimNama||FP.memberName(a.pengirimMemberId)||'-');
+      const fus=FP.alive(a.tindakLanjut||[]);
+      html+=`<div class="fp-card"><div class="fp-between"><div><h3>${FP.esc(a.judul)}</h3><div class="fp-pill-row">${FP.badge(aspLabel(ASP_STATUS,a.status),aspCls(a.status))}${FP.badge(aspLabel(ASP_KAT,a.kategori),'gray')}${FP.badge(aspLabel(ASP_PRIV,a.privasi),'gray')}<span class="fp-small">${FP.esc(FP.dateLabel(a.tanggalMasuk))}</span><span class="fp-small">Pengirim: ${FP.esc(sender)}</span></div></div><div class="fp-row"><button class="fp-btn sm" data-asp-edit="${FP.esc(a.id)}">Kelola</button><button class="fp-btn sm danger" data-asp-del="${FP.esc(a.id)}">Arsipkan</button></div></div><div class="fp-pre">${FP.esc(a.isi)}</div>${a.lampiranUrl?`<div class="fp-small">Lampiran: ${FP.link(a.lampiranUrl)}</div>`:''}${a.alasan?`<div class="fp-small"><strong>Alasan:</strong> ${FP.esc(a.alasan)}</div>`:''}`;
+      if(fus.length) html+=`<div class="fp-section-title">Tindak lanjut</div>${fus.map(f=>`<div class="fp-repeater-row" style="margin-bottom:6px"><div class="fp-between"><strong>${FP.esc(FP.dateLabel(f.tanggal))}</strong>${FP.badge(aspLabel(ASP_STATUS,f.status),aspCls(f.status))}</div><div class="fp-small">${[f.petugasId?'Petugas: '+FP.memberName(f.petugasId):'',f.divisiId?'Divisi: '+FP.divisiName(f.divisiId):''].filter(Boolean).map(FP.esc).join(' · ')}</div>${f.catatan?`<div class="fp-pre">${FP.esc(f.catatan)}</div>`:''}${f.alasan?`<div class="fp-small">Alasan: ${FP.esc(f.alasan)}</div>`:''}</div>`).join('')}`;
+      html+='</div>';
+    });
+    area.innerHTML=html;
+    const f=document.getElementById('fpAspFilter'); if(f) f.addEventListener('change',()=>{FP.state.aspStatus=f.value; renderAspirasiView();});
+    area.querySelectorAll('[data-asp-edit]').forEach(b=>b.addEventListener('click',()=>{ const a=db.aspirasi.find(x=>x.id===b.dataset.aspEdit); if(a) openAspirasiModal(a); }));
+    area.querySelectorAll('[data-asp-del]').forEach(b=>b.addEventListener('click',()=>{ const a=db.aspirasi.find(x=>x.id===b.dataset.aspDel); if(!a) return; if(!confirm(`Arsipkan aspirasi "${a.judul}"?`)) return; a.deleted=true; FP.touch(a); FP.commit(renderAspirasiView); }));
+  }
+  window.renderAspirasi=renderAspirasiView;
+
+  /* ===== PEMASARAN ===== */
+  const PEM_TABS=[['produk','Produk'],['proyek','Proyek']];
+  function pemVarRow(v){
+    v=v||{tersedia:true};
+    return `<div class="fp-repeater-row fp-pem-var" data-id="${FP.esc(v.id||'')}">
+      <div class="fp-grid">
+        <div class="fp-field"><label class="fp-label">Nama varian *</label><input class="form-input" data-k="nama" value="${FP.esc(v.nama||'')}"></div>
+        <div class="fp-field"><label class="fp-label">Harga *</label><input class="form-input" type="number" min="0" step="1" data-k="harga" value="${FP.esc(v.harga==null?'':v.harga)}"></div>
+        <div class="fp-field"><label class="fp-label">Tersedia</label><label class="fp-check" style="margin-top:6px"><input type="checkbox" data-k="tersedia" ${v.tersedia===false?'':'checked'}> Tersedia</label></div>
+      </div>
+      <div class="fp-field"><label class="fp-label">Deskripsi</label><textarea class="form-input" rows="2" data-k="deskripsi">${FP.esc(v.deskripsi||'')}</textarea></div>
+      <button type="button" class="fp-btn sm danger" data-del-row>Hapus varian</button>
+    </div>`;
+  }
+  function openPemasaranModal(item){
+    const it=item||{};
+    const html=`<div class="fp-grid">${FP.field('Jenis *',`<select class="form-input" id="fp-pem-jenis">${FP.opt(PEM_TABS,it.jenis||FP.state.pemTab||'produk')}</select>`)}${FP.field('Nama *',FP.input('fp-pem-nama',it.nama,'text','maxlength="180"'))}</div>
+      <div class="fp-grid">${FP.field('Harga utama *',FP.input('fp-pem-harga',it.harga==null?'':it.harga,'number','min="0" step="1"'))}${FP.field('Link pitch / penawaran',FP.input('fp-pem-link',it.linkPitch,'url','placeholder="https://..."'))}</div>
+      ${FP.field('Deskripsi',FP.textarea('fp-pem-deskripsi',it.deskripsi,3))}
+      <div class="fp-section-title">Varian / Paket</div>
+      <div class="fp-small" style="margin-bottom:8px">Jika varian diisi, harga utama otomatis tampil sebagai paket Basic. Jangan menambah varian bernama Basic.</div>
+      <div id="fpPemVars">${(it.varian||[]).filter(x=>!x.deleted&&String(x.nama||'').trim().toLowerCase()!=='basic').map(pemVarRow).join('')}</div>
+      <button type="button" class="fp-btn sm" id="fpPemAddVar">+ Tambah varian</button>`;
+    FP.openModal({title:(item?'Edit':'Tambah')+' Pemasaran',html,onOpen(){
+      const wrap=document.getElementById('fpPemVars');
+      document.getElementById('fpPemAddVar').addEventListener('click',()=>wrap.insertAdjacentHTML('beforeend',pemVarRow({})));
+      wrap.addEventListener('click',e=>{ const b=e.target.closest('[data-del-row]'); if(b) b.closest('.fp-pem-var').remove(); });
+    },onSave(){
+      const nama=FP.val('fp-pem-nama'), hargaRaw=FP.val('fp-pem-harga'), link=FP.val('fp-pem-link'), jenis=FP.val('fp-pem-jenis');
+      if(!nama) return FP.modalError('Nama wajib diisi.')||false;
+      if(hargaRaw===''||!isFinite(Number(hargaRaw))||Number(hargaRaw)<0||!Number.isInteger(Number(hargaRaw))) return FP.modalError('Harga utama harus angka bulat >= 0.')||false;
+      if(link&&!FP.validUrl(link)) return FP.modalError('Link harus URL http:// atau https://.')||false;
+      const old=it.varian||[]; const oldMap=new Map(old.map(x=>[x.id,x])); const kept=new Set(), vars=[], names=new Set();
+      for(const row of [...document.querySelectorAll('#fpPemVars .fp-pem-var')]){
+        const getEl=k=>row.querySelector(`[data-k="${k}"]`);
+        const get=k=>{ const el=getEl(k); return el?String(el.value||'').trim():''; };
+        const id=row.dataset.id||FP.uid(); const vn=get('nama'), vh=get('harga');
+        if(!vn) return FP.modalError('Nama varian wajib diisi.')||false;
+        if(vn.toLowerCase()==='basic') return FP.modalError('Nama varian Basic tidak boleh diisi manual.')||false;
+        if(names.has(vn.toLowerCase())) return FP.modalError('Nama varian tidak boleh duplikat.')||false;
+        if(vh===''||!isFinite(Number(vh))||Number(vh)<0||!Number.isInteger(Number(vh))) return FP.modalError('Harga varian harus angka bulat >= 0.')||false;
+        names.add(vn.toLowerCase());
+        const obj=Object.assign({},oldMap.get(id)||{id,deleted:false,updatedAt:0},{id,nama:vn,deskripsi:get('deskripsi'),harga:Number(vh),tersedia:!!getEl('tersedia').checked,deleted:false,updatedAt:Date.now()});
+        kept.add(id); vars.push(obj);
+      }
+      old.forEach(x=>{ if(!kept.has(x.id)) vars.push(FP.touch(Object.assign({},x,{deleted:true}))); });
+      const obj=Object.assign({},it||{id:FP.uid(),deleted:false,updatedAt:0},{id:it?.id||FP.uid(),jenis,nama,linkPitch:link,harga:Number(hargaRaw),deskripsi:FP.val('fp-pem-deskripsi'),varian:vars,updatedAt:Date.now()});
+      const arr=db.pemasaran; const idx=arr.findIndex(x=>x.id===obj.id); if(idx>=0) arr[idx]=obj; else arr.push(obj);
+      FP.state.pemTab=jenis; FP.commit(renderPemasaranView); return true;
+    }});
+  }
+  function renderPemasaranView(){
+    if(!FP.ensure()) return;
+    const area=document.getElementById('pemasaranArea'); if(!area) return;
+    const admin=FP.isAdmin();
+    const tab=FP.state.pemTab||'produk';
+    const all=FP.alive(db.pemasaran);
+    const list=all.filter(x=>(x.jenis||'produk')===tab);
+    let html=`<div class="fp-head"><div><h2 class="fp-title">Pemasaran</h2><div class="fp-sub">Katalog produk dan proyek yang ditawarkan.</div></div>${admin?'<button class="fp-btn primary" id="fpPemAdd">+ Tambah</button>':''}</div>`;
+    html+=`<div class="fp-tabs">${PEM_TABS.map(([k,l])=>`<button type="button" class="fp-tab ${k===tab?'active':''}" data-pem-tab="${k}">${l} (${all.filter(x=>(x.jenis||'produk')===k).length})</button>`).join('')}</div>`;
+    if(!list.length) html+='<div class="fp-empty">Belum ada data pada tab ini.</div>';
+    list.forEach(p=>{
+      const base=Number(p.harga)||0;
+      const vars=FP.alive(p.varian||[]).filter(v=>String(v.nama||'').trim().toLowerCase()!=='basic');
+      const avail=vars.filter(v=>v.tersedia!==false);
+      const min=Math.min(base,...avail.map(v=>Number(v.harga)||0));
+      const adminBtns=admin?`<button class="fp-btn sm" data-pem-edit="${FP.esc(p.id)}">Edit</button><button class="fp-btn sm danger" data-pem-del="${FP.esc(p.id)}">Arsipkan</button>`:'';
+      html+=`<div class="fp-card"><div class="fp-between"><div><h3>${FP.esc(p.nama)}</h3>${p.linkPitch?`<div class="fp-small">${FP.link(p.linkPitch)}</div>`:''}</div><div class="fp-row">${adminBtns}</div></div>${p.deskripsi?`<div class="fp-pre">${FP.esc(p.deskripsi)}</div>`:''}<div style="margin-top:6px"><strong>${FP.rp(base)}</strong></div>`;
+      if(vars.length){
+        html+=`<div class="fp-small" style="margin-top:3px">${avail.length?`Mulai dari <strong>${FP.rp(min)}</strong>`:'Semua varian tambahan tidak tersedia'}</div><ul style="margin:6px 0 0 18px;padding:0;font-size:.73rem"><li>Basic — ${FP.rp(base)}</li>${vars.map(v=>`<li>${FP.esc(v.nama)} — ${FP.rp(v.harga)} ${v.tersedia===false?FP.badge('Tidak tersedia','gray'):FP.badge('Tersedia','green')}${v.deskripsi?`<div class="fp-small">${FP.esc(v.deskripsi)}</div>`:''}</li>`).join('')}</ul>`;
+      }
+      html+='</div>';
+    });
+    area.innerHTML=html;
+    const add=document.getElementById('fpPemAdd'); if(add) add.addEventListener('click',()=>openPemasaranModal(null));
+    area.querySelectorAll('[data-pem-tab]').forEach(b=>b.addEventListener('click',()=>{FP.state.pemTab=b.dataset.pemTab; renderPemasaranView();}));
+    area.querySelectorAll('[data-pem-edit]').forEach(b=>b.addEventListener('click',()=>{ const p=db.pemasaran.find(x=>x.id===b.dataset.pemEdit); if(p) openPemasaranModal(p); }));
+    area.querySelectorAll('[data-pem-del]').forEach(b=>b.addEventListener('click',()=>{ const p=db.pemasaran.find(x=>x.id===b.dataset.pemDel); if(!p) return; if(!confirm(`Arsipkan "${p.nama}"?`)) return; p.deleted=true; FP.touch(p); FP.commit(renderPemasaranView); }));
+  }
+  window.renderPemasaran=renderPemasaranView;
+})();
+/* FP-END */
 </script>
 </body>
 </html>
