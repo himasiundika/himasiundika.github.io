@@ -1649,6 +1649,11 @@ document.getElementById('navOrgName').addEventListener('mouseleave',()=>{
 ══════════════════════════════════════════ */
 function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,6) }
 function initials(n){ return n.trim().split(/\s+/).slice(0,2).map(w=>w[0].toUpperCase()).join('') }
+function memberPicOptions(selected){
+  const names=(db.members||[]).filter(m=>!m.deleted&&m.name).map(m=>m.name).sort((a,b)=>a.localeCompare(b,'id'));
+  if(selected&&!names.includes(selected)) names.unshift(selected);
+  return `<option value="">- Pilih Anggota -</option>`+names.map(n=>`<option value="${esc(n)}" ${selected===n?'selected':''}>${esc(n)}</option>`).join('');
+}
 function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;') }
 function memberTasks(mid){ return db.tasks.filter(t=>t.memberId===mid&&!t.deleted) }
 function kelompokName(did){ const d=db.kelompoks.find(x=>x.id===did&&!x.deleted); return d?d.name:'' }
@@ -3371,7 +3376,7 @@ function openModal(mode, ctx){
       <div class="form-row">
         <div class="form-group">
           <label class="form-label">Nama PIC</label>
-          <input class="form-input" id="fi-sp-pic" value="${esc(s?.pic||'')}" placeholder="Nama kontak" maxlength="100"/>
+          <select class="form-select" id="fi-sp-pic">${memberPicOptions(s?.pic||'')}</select>
         </div>
         <div class="form-group">
           <label class="form-label">Email PIC</label>
@@ -3523,7 +3528,7 @@ function openModal(mode, ctx){
       </div>
       <div class="form-group">
         <label class="form-label">Penanggung Jawab (PIC) *</label>
-        <input class="form-input" id="fi-ru-pic" value="${esc(r?.pic||'')}" placeholder="Nama PIC" maxlength="100"/>
+        <select class="form-select" id="fi-ru-pic">${memberPicOptions(r?.pic||'')}</select>
       </div>
       <div class="form-group">
         <label class="form-label">Tanggal <span style="font-size:.65rem;color:var(--dim);font-weight:400">(opsional)</span></label>
@@ -4232,7 +4237,7 @@ document.getElementById('modalSave').addEventListener('click',()=>{
     const s={
       nama,
       kategori:document.getElementById('fi-sp-kategori').value||null,
-      pic:document.getElementById('fi-sp-pic').value.trim()||null,
+      pic:document.getElementById('fi-sp-pic').value||null,
       email:document.getElementById('fi-sp-email').value.trim()||null,
       whatsapp:document.getElementById('fi-sp-wa').value.trim()||null,
       link:document.getElementById('fi-sp-link').value.trim()||null,
@@ -4326,7 +4331,7 @@ document.getElementById('modalSave').addEventListener('click',()=>{
 
   else if(mMode==='ruangan-pakai'){
     const kegiatan_v=document.getElementById('fi-ru-kegiatan').value.trim();
-    const pic_v=document.getElementById('fi-ru-pic').value.trim();
+    const pic_v=document.getElementById('fi-ru-pic').value;
     if(!kegiatan_v||!pic_v) return;
     const r=(db.ruangan||[]).find(x=>x.id===mCtx.id);
     if(!r) return;
@@ -7308,7 +7313,7 @@ function renderPapanTulis(){
       ${hasShape?`<details style="border-top:1px solid var(--bd);padding-top:5px"><summary style="cursor:pointer;color:var(--dim);font-size:.75rem;user-select:none">⏱ Rundown</summary>
         <div style="display:flex;flex-direction:column;gap:4px;margin-top:5px">
           ${[['setup','Setup'],['acara','Acara'],['bongkar','Bongkar']].map(([f,l])=>`<label style="display:flex;align-items:center;gap:5px;color:var(--dim);font-size:.72rem">${l}<input id="spnl-rd-${f}" type="time" value="${rd[f]||''}" style="flex:1;padding:2px 4px;border:1px solid var(--bd);border-radius:4px;font-size:.72rem;background:var(--surface);color:var(--text)"></label>`).join('')}
-          <label style="display:flex;align-items:center;gap:5px;color:var(--dim);font-size:.72rem">PIC<input id="spnl-rd-pic" type="text" value="${(rd.pic||'').replace(/"/g,'&quot;')}" placeholder="Nama PIC" style="flex:1;padding:2px 4px;border:1px solid var(--bd);border-radius:4px;font-size:.72rem;background:var(--surface);color:var(--text)"></label>
+          <label style="display:flex;align-items:center;gap:5px;color:var(--dim);font-size:.72rem">PIC<select id="spnl-rd-pic" style="flex:1;padding:2px 4px;border:1px solid var(--bd);border-radius:4px;font-size:.72rem;background:var(--surface);color:var(--text)">${memberPicOptions(rd.pic||'')}</select></label>
         </div>
       </details>`:''}
     `;
@@ -7338,7 +7343,7 @@ function renderPapanTulis(){
           s.rundown[f]=e.target.value; touch(s);touch(board);save();
         });
       });
-      selPanel.querySelector('#spnl-rd-pic')?.addEventListener('input',e=>{
+      selPanel.querySelector('#spnl-rd-pic')?.addEventListener('change',e=>{
         if(!s.rundown) s.rundown={};
         s.rundown.pic=e.target.value; touch(s);touch(board);save();
       });
@@ -9211,7 +9216,7 @@ function renderRundown(){
         <td style="padding:6px 12px;color:var(--dim);font-size:.7rem">${idx+1}</td>
         <td style="padding:4px 8px"><input data-field="judul" value="${esc(item.judul)}" style="${iStyle}" placeholder="Nama acara"></td>
         <td style="padding:4px 8px"><input data-field="durasi" type="number" min="1" value="${Number(item.durasi)||0}" style="${iStyle};text-align:center" placeholder="mnt"></td>
-        <td style="padding:4px 8px"><input data-field="pic" value="${esc(item.pic||'')}" style="${iStyle}" placeholder="PIC"></td>
+        <td style="padding:4px 8px"><select data-field="pic" style="${iStyle}">${memberPicOptions(item.pic||'')}</select></td>
         <td style="padding:6px 12px;text-align:center;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap">${minsToTime(item.startMin)}</td>
         <td style="padding:6px 12px;text-align:center;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums;white-space:nowrap">${minsToTime(item.endMin)}</td>
         <td style="padding:4px 8px;text-align:center"><button data-del-rwdi="${item.id}" style="background:none;border:none;cursor:pointer;color:var(--red,#f87171);font-size:.8rem;padding:4px 6px" title="Hapus">✕</button></td>
@@ -9293,7 +9298,7 @@ function renderRundown(){
     }
 
     table.querySelectorAll('[data-row-id]').forEach(tr=>{
-      tr.querySelectorAll('input[data-field]').forEach(inp=>{
+      tr.querySelectorAll('[data-field]').forEach(inp=>{
         // Live preview on input (durasi only)
         if(inp.dataset.field==='durasi') inp.addEventListener('input', rwdLiveRecalc);
         // Save on change (blur/Enter)
@@ -9322,7 +9327,7 @@ function renderRundown(){
       row.innerHTML=`
         <input class="rr-judul" placeholder="Nama acara" style="${iStyle}">
         <input class="rr-durasi" type="number" min="1" placeholder="mnt" style="${iStyle};text-align:center">
-        <input class="rr-pic" placeholder="PIC" style="${iStyle}">
+        <select class="rr-pic" style="${iStyle}">${memberPicOptions('')}</select>
         <button class="rr-del" style="background:none;border:none;cursor:pointer;color:var(--red,#f87171);font-size:.85rem;padding:2px;text-align:center" title="Hapus baris">✕</button>
       `;
       row.querySelector('.rr-del').addEventListener('click',()=>row.remove());
