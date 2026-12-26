@@ -5520,7 +5520,7 @@ function renderCultures(){
     const kb=b.date||new Date(b.createdAt||0).toISOString().slice(0,10);
     return ka<kb?-1:ka>kb?1:(a.createdAt||0)-(b.createdAt||0);
   });
-  if(!sorted.length){
+  if(cultureViewMode==='timeline'&&!sorted.length){
     const e=document.createElement('div');
     e.className='asset-empty';
     e.textContent='Belum ada proker. Tambah proker pertama!';

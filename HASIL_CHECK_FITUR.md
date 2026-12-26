@@ -1,48 +1,37 @@
-# Hasil Check Fitur — Kelola Alteco
+# Hasil Check Fitur — Kelola HIMA S1 SI
 
 **Tanggal:** 26 Desember 2026
 **Alat:** `playwright-cli` (Chromium)
 **Target:** `http://127.0.0.1:8765/todolist/index.html` (PHP built-in server, root proyek)
-**Role diuji:** `admin` (`19950328`) dan `viewer` (`20251208`)
-**Isolasi data:** request ke `alteco-writer.dionisiusn1.workers.dev` dan `cdn.onesignal.com` di-mock agar tes tidak menulis ke Gist produksi dan tidak terkena blokir CORS localhost.
+**Role diuji:** `admin` (`653889`) dan `viewer` (`352415`)
+**Konfigurasi aktif (dari remote `f72d85d`):**
+- `GIST_ID`: `14057bdbbf4178c7098b753f4076b18a`
+- `WORKER_URL`: `https://himasiundika-writer.brainstorminghima.workers.dev`
+- `ONESIGNAL_APP_ID`: `f2ea6611-206f-40ec-ae05-acc48e5a0809`
+- Tombol notifikasi OneSignal: aktif
+
+**Isolasi data:** request ke Worker dan `cdn.onesignal.com` di-mock agar tes tidak menulis ke Gist produksi dan tidak terkena blokir CORS localhost.
 
 ## Ringkasan
 
 | Item | Hasil |
 |---|---|
-| Fitur di dropdown nav | 18/18 tampil, 1 view aktif per klik, konten ter-render |
+| Fitur di dropdown nav | 22/22 tampil, 1 view aktif per klik, konten ter-render |
 | Proxy sidebar (Fitur) | 18/18 membuka view + button aktif yang benar |
 | Regulasi di menu/sidebar | 0 referensi (hapus total terkonfirmasi) |
 | Bank Sponsor CRUD | Lolos: tambah, edit, cari, hapus, link aktif |
-| Timeline Proker 2 tampilan | Lolos: toggle, kalender Jan–Des 2027, CRUD dua arah, urutan sinkron |
+| Timeline Proker 2 tampilan | Lolos: toggle, kalender Jan–Des 2027, CRUD dua arah, urutan sinkron, berfungsi saat data kosong |
 | Role viewer | Lolos: tidak ada tombol tambah/edit/hapus dan FAB tersembunyi |
 | Tampilan mobile (375px) | Lolos: toggle sidebar terbuka |
 | Console error / pageerror selama tes | **0** |
 
-## Detail per fitur
+## Daftar fitur
 
-| Fitur | View | Render | Catatan |
-|---|---|---|---|
-| Notulensi | `notulensiView` | OK | Modal Tambah Rapat terbuka |
-| Ruangan | `ruanganView` | OK | Modal Tambah Ruangan terbuka |
-| Pemberitahuan | `infoView` | OK | Modal Tambah Pemberitahuan terbuka |
-| Pemasar | `broadcastView` | OK | Modal Tambah Kondisi terbuka |
-| Lomba | `lombaView` | OK | Modal Tambah Lomba terbuka |
-| Pers | `persView` | OK | Modal Tambah Pers terbuka |
-| Proyek | `projectView` | OK | Modal Tambah Proyek terbuka |
-| Spinner | `spinnerView` | OK | Konten tampil |
-| Bracket | `bracketView` | OK | Konten tampil |
-| Papan Tulis | `papanTulisView` | OK | Konten tampil |
-| Hitung Mundur | `hitungMundurView` | OK | Konten tampil |
-| Rundown | `rundownView` | OK | Konten tampil |
-| Bagan | `orgView` | OK | Konten tampil |
-| **Bank Sponsor** | `sponsorView` | OK | Baru; FAB `🏦 Tambah Sponsor` aktif |
-| **Timeline Proker** | `cultureView` | OK | Dimulai dari fitur Sejarah; FAB `🌱 Tambah Proker` aktif |
-| Kas | `kasView` | OK | Konten tampil |
-| Inventaris | `assetView` | OK | Modal Tambah Aset terbuka |
-| Pengaturan | `settingsView` | OK | Konten tampil |
+Fitur inti: Notulensi, Ruangan, Pemberitahuan, Pemasar, Lomba, Pers, Proyek, Spinner, Bracket, Papan Tulis, Hitung Mundur, Rundown, Bagan, **Bank Sponsor**, **Timeline Proker**, Kas, Inventaris, Pengaturan.
 
-Juga diuji: `Semua Anggota` (`allItem`), tab `Anggota` pada sidebar, dan pembukaan modal tambah pada 9 fitur yang menyediakan tombol tambah — semuanya terbuka dengan judul dan field yang benar, tanpa error.
+Fitur overview dari remote `f72d85d` (tetap aktif): **KPI, Media Center, Aspirasi, Pemasaran**.
+
+Juga diuji: `Semua Anggota` (`allItem`), tab `Anggota` pada sidebar, dan pembukaan modal tambah pada fitur yang menyediakan tombol tambah — semuanya terbuka dengan benar tanpa error.
 
 ## Bank Sponsor
 
@@ -59,12 +48,14 @@ Juga diuji: `Semua Anggota` (`allItem`), tab `Anggota` pada sidebar, dan pembuka
 - Proker berentang `23 Mar 2027` – `25 Mar 2027` tampil di chip tanggal 23, 24, dan 25; tanggal 26 kosong.
 - Edit dari chip kalender: mengubah tanggal selesai ke `24 Mar 2027` langsung menghapus chip dari 25 Mar.
 - Validasi: tanggal selesai lebih awal dari tanggal mulai ditolak (`Tanggal selesai tidak boleh sebelum tanggal mulai.`), modal tetap terbuka.
-- Sinkronisasi urutan: penambahan `Proker Mar 1` di tampilan kalender langsung muncul di antara `10 Feb 2027` dan `23 Mar 2027` pada tampilan Timeline (urutan visual terbaru di atas, sesuai gaya timeline yang ada).
+- Sinkronisasi urutan: penambahan `Proker Mar 1` di tampilan kalender langsung muncul di antara `10 Feb 2027` dan `23 Mar 2027` pada tampilan Timeline.
 - Role `viewer`: 0 tombol edit/hapus, klik sel kalender tidak menawarkan tambah proker.
+- **Perbaikan saat verifikasi:** saat `db.cultures` kosong, toggle `Kalender 2027` sebelumnya tidak merender kalender karena pengecekan data kosong dilakukan sebelum cabang tampilan; sudah diperbaiki agar kalender tetap tampil dan bisa dipakai menambah proker.
 
-## Catatan
+## Catatan integrasi rebase
 
-1. **Data proker existing:** 34 proker di Gist saat ini bertanggal 2025–2026, jadi kalender 2027 awalnya kosong sampai proker bertanggal 2027 ditambahkan. Ini sesuai spesifikasi kalender tahun 2027, bukan bug.
-2. **CORS / OneSignal di localhost:** tanpa route mock, `alteco-writer.dionisiusn1.workers.dev` menolak origin `http://127.0.0.1:8765` (`Access-Control-Allow-Origin: https://dionisiusnp.github.io`) dan SDK OneSignal hanya berjalan di origin produksi. Keduanya adalah batasan konfigurasi origin, bukan error kode aplikasi.
-3. **Worker produksi:** `todolist/WORKER.md` sudah diperbarui untuk me-merge `sponsors` dan menghapus `regulasi`, tetapi Cloudflare Worker yang terpasang perlu di-deploy ulang dari file tersebut agar sinkronisasi `sponsors` aktif di produksi.
-4. Data uji dibuat di browser lokal saja; mock Worker mencegah perubahan masuk ke Gist produksi.
+1. Commit lokal `d6aa555` di-rebase ke `f72d85d` menghasilkan `b10b578` (+ perbaikan kalender kosong). Konfigurasi kredensial remote dipertahankan utuh; tidak perlu setting manual ulang.
+2. Blok **"Fitur Plan"** dari remote yang memuat Regulasi (7 tab) dan Timeline Proker versi terstruktur (`db.timelineProker`) **dinonaktifkan UI-nya** sesuai keputusan: satu Timeline Proker 2 tampilan dari data Sejarah (`db.cultures`), Regulasi tidak tampil. Data `db.regulasi` dan `db.timelineProker` di Gist sengaja tetap dijaga saat load/merge agar tidak hilang.
+3. Gist baru `14057bdb...` belum berisi proker 2025–2026 seperti Gist lama, jadi kalender 2027 awalnya kosong sampai proker 2027 ditambahkan.
+4. **CORS / OneSignal di localhost:** tanpa route mock, Worker menolak origin `http://127.0.0.1:8765` (`Access-Control-Allow-Origin: https://dionisiusnp.github.io`) dan SDK OneSignal hanya berjalan di origin produksi. Ini batasan konfigurasi origin, bukan error kode aplikasi.
+5. **Worker produksi:** `todolist/WORKER.md` sudah dimutakhirkan untuk me-merge `sponsors` dan menghapus `regulasi` dari merge aktif; Worker di `himasiundika-writer.brainstorminghima.workers.dev` perlu di-deploy ulang dari file tersebut agar sinkronisasi Bank Sponsor aktif di produksi.
