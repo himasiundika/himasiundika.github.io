@@ -23,7 +23,7 @@ Superadmin perlu melakukan setup sekali berikut ini.
    - **Filename**: `alteco-data.json`
    - **Content**:
      ```json
-     {"kelompoks":[],"members":[],"tasks":[],"assets":[],"events":[],"projects":[],"cultures":[],"regulasi":{"visi":"","misi":"","syaratAnggota":[],"syaratTim":[],"sanksi":[]},"orgName":"Nama Organisasi","settings":{"pushNotifEnabled":false,"notifTime":"07:00","notifDaysBefore":1,"writePat":""}}
+     {"kelompoks":[],"members":[],"tasks":[],"assets":[],"events":[],"projects":[],"cultures":[],"sponsors":[],"orgName":"Nama Organisasi","settings":{"pushNotifEnabled":false,"notifTime":"07:00","notifDaysBefore":1,"writePat":""}}
      ```
 3. Klik **"Create secret gist"**
 4. Salin **Gist ID** dari URL browser:
@@ -186,42 +186,6 @@ Badge hilang setelah membuka halaman Informasi. Badge muncul kembali jika ada pe
 
 ---
 
-## Fitur Regulasi (Superadmin)
-
-Tersedia di sidebar **📋 Regulasi** — admin CRUD, viewer hanya baca.
-
-### Visi & Misi
-
-Teks bebas. Admin klik ikon edit di kartu, simpan → tersimpan ke Gist.
-
-### Syarat Anggota & Syarat Tim
-
-Dua tab terpisah, masing-masing berisi daftar syarat dengan filter Non-IT / IT.
-
-| Field | Keterangan |
-|-------|-----------|
-| Nama | Nama syarat |
-| Tipe | `Non-IT` (default), `IT`, atau `Keduanya` (muncul di kedua filter) |
-| Keterangan | Deskripsi syarat |
-| URL | Link referensi (opsional) |
-
-Urutan dapat diatur dengan tombol ▲ ▼ (admin).
-
-### Sanksi
-
-Daftar sanksi per kelompok. Tiap entri punya:
-
-| Field | Keterangan |
-|-------|-----------|
-| Nama | Nama/judul sanksi |
-| Kelompok | Pilih dari daftar kelompok di bagan organisasi |
-| Level | Warning 1 → Warning 2 → Blacklist |
-| Alasan | Penjelasan sanksi |
-| Tanggal | Tanggal sanksi diberikan |
-
-Sanksi ditampilkan urut per level (Warning 1, Warning 2, Blacklist) dengan badge warna.
-
----
 
 ## Fitur Pengaturan (Superadmin)
 

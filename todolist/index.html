@@ -53,6 +53,7 @@ a{text-decoration:none;color:inherit}
 .modal-close:hover{background:var(--red);border-color:var(--red);color:#fff}
 .modal-body{padding:18px 20px;display:flex;flex-direction:column;gap:14px;overflow-y:auto;flex:1;min-height:0}
 .form-group{display:flex;flex-direction:column;gap:5px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .form-label{font-size:.68rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.07em}
 .form-input,.form-select,.form-textarea{padding:8px 12px;border-radius:7px;border:1px solid var(--bd);background:var(--card);color:var(--text);font-size:.82rem;outline:none;transition:border-color .15s,background .25s;width:100%}
 .form-input:focus,.form-select:focus,.form-textarea:focus{border-color:var(--accent)}
@@ -558,11 +559,22 @@ body.is-admin .project-access, body.is-viewer .project-access{display:flex!impor
 .bc-item-url{font-size:.72rem;color:var(--accent);display:inline-block;margin-top:5px;overflow:hidden;text-overflow:ellipsis;max-width:100%;word-break:break-all}
 .bc-copy-btn{font-size:.7rem;padding:2px 7px;border-radius:5px;border:1px solid var(--bd);background:var(--card);color:var(--dim);cursor:pointer;transition:background .15s,color .15s;flex-shrink:0}
 .bc-copy-btn:hover{background:var(--accent);border-color:var(--accent);color:#fff}
-/* ── Regulasi tab / filter pills ── */
-.km-tab-btn{padding:7px 16px;border-radius:99px;font-size:.82rem;font-weight:600;cursor:pointer;border:none;transition:background .15s,color .15s;background:var(--card);color:var(--muted)}
-.km-tab-btn.active{background:var(--accent);color:#fff}
-.km-pill-btn{padding:4px 14px;border-radius:99px;font-size:.78rem;font-weight:600;cursor:pointer;border:none;background:var(--card);color:var(--dim);transition:background .15s,color .15s}
-.km-pill-btn.active{background:var(--accent);color:#fff}
+/* ── Timeline Proker toggle / kalender 2027 ── */
+.cv-toggle-btn{padding:7px 16px;border-radius:99px;font-size:.82rem;font-weight:600;cursor:pointer;border:none;transition:background .15s,color .15s;background:var(--card);color:var(--muted)}
+.cv-toggle-btn.active{background:var(--accent);color:#fff}
+.cv-cal-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.cv-cal-select{padding:6px 10px;border-radius:6px;border:1px solid var(--bd);background:var(--card);color:var(--text);font-size:.8rem;cursor:pointer}
+.cv-cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.cv-cal-head{text-align:center;font-size:.7rem;font-weight:700;color:var(--dim);padding:4px 0}
+.cv-cal-day{min-height:88px;border:1px solid var(--bd);border-radius:8px;background:var(--card);padding:6px;display:flex;flex-direction:column;gap:4px;cursor:pointer;overflow:hidden}
+.cv-cal-day:hover{border-color:var(--accent)}
+.cv-cal-day.pad{background:transparent;border-color:transparent;cursor:default}
+.cv-cal-num{font-size:.72rem;font-weight:700;color:var(--text)}
+.cv-cal-chip{font-size:.66rem;line-height:1.3;padding:3px 5px;border-radius:4px;background:var(--accent);color:#fff;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;border:none;width:100%}
+/* ── Bank Sponsor ── */
+.spn-links{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.spn-link{font-size:.7rem;color:var(--accent);text-decoration:none;border:1px solid var(--bd);border-radius:5px;padding:3px 7px;word-break:break-all}
+.spn-link:hover{border-color:var(--accent)}
 /* ── Hamburger ── */
 .hamburger-btn{width:30px;height:30px;border-radius:6px;border:1px solid var(--bd);background:var(--card);color:var(--text);font-size:16px;cursor:pointer;display:none;align-items:center;justify-content:center;flex-shrink:0}
 /* ── Sidebar overlay (mobile) ── */
@@ -615,9 +627,6 @@ body.is-admin .project-access, body.is-viewer .project-access{display:flex!impor
   /* Project view */
   .project-list{padding:10px}
   .proj-card{padding:10px 12px}
-
-  /* Regulasi / kultur tab rows */
-  .km-tab-row,.regulasi-tab-row{flex-wrap:wrap;gap:4px}
 
   /* Settings */
   .settings-card{border-radius:8px;padding:14px 12px}
@@ -781,8 +790,8 @@ body.is-admin .project-access, body.is-viewer .project-access{display:flex!impor
       <button class="nb-trigger" id="nbtOrg"><span class="nb-ico">🏢</span><span class="nb-tl">Organisasi</span> <span class="nb-arrow">▾</span></button>
       <div class="nb-dropdown" id="nbdOrg">
         <button class="nb-feature-item" id="btnOrgView"><span class="nb-ico">🏢</span> Bagan</button>
-        <button class="nb-feature-item" id="btnKomunitasView"><span class="nb-ico">📋</span> Regulasi</button>
-        <button class="nb-feature-item" id="btnCultureView"><span class="nb-ico">🌱</span> Sejarah</button>
+        <button class="nb-feature-item" id="btnSponsorView"><span class="nb-ico">🏦</span> Bank Sponsor</button>
+        <button class="nb-feature-item" id="btnCultureView"><span class="nb-ico">🌱</span> Timeline Proker</button>
         <button class="nb-feature-item" id="btnKasView"><span class="nb-ico">💰</span> Kas</button>
       </div>
     </div>
@@ -839,8 +848,8 @@ body.is-admin .project-access, body.is-viewer .project-access{display:flex!impor
       <button class="sb-nav-item" id="sbn-rwd"><span class="sb-ico">📋</span>Rundown</button>
       <div class="sb-nav-label">Organisasi</div>
       <button class="sb-nav-item" id="sbn-org"><span class="sb-ico">🏢</span>Bagan</button>
-      <button class="sb-nav-item" id="sbn-kom"><span class="sb-ico">📋</span>Regulasi</button>
-      <button class="sb-nav-item" id="sbn-cul"><span class="sb-ico">🌱</span>Sejarah</button>
+      <button class="sb-nav-item" id="sbn-spn"><span class="sb-ico">🏦</span>Bank Sponsor</button>
+      <button class="sb-nav-item" id="sbn-cul"><span class="sb-ico">🌱</span>Timeline Proker</button>
       <button class="sb-nav-item" id="sbn-kas"><span class="sb-ico">💰</span>Kas</button>
       <div class="sb-nav-label">Utilitas</div>
       <button class="sb-nav-item" id="sbn-ast"><span class="sb-ico">📦</span>Inventaris</button>
@@ -924,9 +933,9 @@ body.is-admin .project-access, body.is-viewer .project-access{display:flex!impor
       <div class="asset-view" id="cultureArea"></div>
     </div>
 
-    <!-- Komunitas view -->
-    <div id="komunitasView" style="display:none;flex-direction:column;flex:1;overflow:hidden">
-      <div class="asset-view" id="komunitasArea"></div>
+    <!-- Bank Sponsor view -->
+    <div id="sponsorView" style="display:none;flex-direction:column;flex:1;overflow:hidden">
+      <div class="asset-view" id="sponsorArea"></div>
     </div>
 
     <!-- Notulensi view -->
@@ -986,7 +995,7 @@ body.is-admin .project-access, body.is-viewer .project-access{display:flex!impor
     </div>
   </div>
 </div>
-<button class="fab-culture" id="fabCulture" title="Tambah Sejarah">🌱</button>
+<button class="fab-culture" id="fabCulture" title="Tambah Proker">🌱</button>
 
 <script>
 /* ══════════════════════════════════════════
@@ -1007,7 +1016,7 @@ const WORKER_URL= 'https://himasiundika-writer.brainstorminghima.workers.dev';
 /* ══════════════════════════════════════════
    STATE
 ══════════════════════════════════════════ */
-let db = {kelompoks:[],members:[],tasks:[],assets:[],orgName:ORG_NAME,events:[],settings:{pushNotifEnabled:false,notifTime:'07:00'},spinners:[],brackets:[],kas:[],papanTulis:[],regulasi:newRegulasiDefault(),timelineProker:[],kpi:[],mediaCenter:[],aspirasi:[],pemasaran:[]};
+let db = {kelompoks:[],members:[],tasks:[],assets:[],orgName:ORG_NAME,events:[],settings:{pushNotifEnabled:false,notifTime:'07:00'},spinners:[],brackets:[],kas:[],papanTulis:[],cultures:[],sponsors:[],timelineProker:[],kpi:[],mediaCenter:[],aspirasi:[],pemasaran:[]};
 let role         = null;   /* 'viewer' | 'admin' */
 let projSession = null; /* null | {memberName} — single global viewer session for fitur proyek */
 let activeId     = null;   /* null | ALL | memberId */
@@ -1157,6 +1166,7 @@ function migrate(d){
   if(!d.events) d.events=[];
   if(!d.projects) d.projects=[];
   if(!d.cultures) d.cultures=[];
+  if(!d.sponsors) d.sponsors=[];
   if(!d.notulensi) d.notulensi=[];
   if(!d.notulensiTopik) d.notulensiTopik=[];
   if(!d.broadcastProduk) d.broadcastProduk=[];
@@ -1184,27 +1194,13 @@ function migrate(d){
   if(!d.settings.writePat) d.settings.writePat='';
   if(d.settings.projectKode==null) d.settings.projectKode='';
   if(d.settings.broadcastKode==null) d.settings.broadcastKode='';
-  /* migrate komunitas → regulasi */
-  if(d.komunitas&&!d.regulasi) d.regulasi=d.komunitas;
-  if(!d.regulasi) d.regulasi={visi:'',misi:'',syaratAnggota:[],syaratTim:[],sanksi:[]};
-  if(!d.regulasi.syaratAnggota) d.regulasi.syaratAnggota=d.regulasi.syaratMember||[];
-  if(!d.regulasi.syaratTim) d.regulasi.syaratTim=[];
-  if(!d.regulasi.sanksi) d.regulasi.sanksi=[];
-  if(!d.regulasi.keuntungan) d.regulasi.keuntungan=[];
-  delete d.regulasi.syaratMember;
-  if(d.regulasi.syaratAnggota) d.regulasi.syaratAnggota=d.regulasi.syaratAnggota.map(s=>Object.assign({updatedAt:0},s));
-  if(d.regulasi.syaratTim) d.regulasi.syaratTim=d.regulasi.syaratTim.map(s=>Object.assign({updatedAt:0},s));
-  if(d.regulasi.sanksi) d.regulasi.sanksi=d.regulasi.sanksi.map(s=>Object.assign({updatedAt:0},s));
-  if(d.regulasi.keuntungan) d.regulasi.keuntungan=d.regulasi.keuntungan.map(s=>{
-    const base=Object.assign({updatedAt:0,kelompoks:[]},s);
-    if(base.kelompok&&!base.kelompoks.length) base.kelompoks=[base.kelompok];
-    delete base.kelompok;
-    return base;
-  });
+  delete d.regulasi;
+  delete d.komunitas;
   if(d.tasks) d.tasks=d.tasks.map(t=>Object.assign({updatedAt:0},t));
   if(d.members) d.members=d.members.map(m=>Object.assign({updatedAt:0},m));
   if(d.assets) d.assets=d.assets.map(a=>Object.assign({updatedAt:0},a));
   if(d.cultures) d.cultures=d.cultures.map(c=>Object.assign({updatedAt:0},c));
+  if(d.sponsors) d.sponsors=d.sponsors.map(s=>Object.assign({updatedAt:0},s));
   if(d.events) d.events=d.events.map(ev=>Object.assign({notifSentDate:null,updatedAt:0},ev));
   if(d.projects) d.projects=d.projects.map(p=>Object.assign({updatedAt:0},p,{
     members:(p.members||[]).map(m=>Object.assign({updatedAt:0},m,{
@@ -1327,6 +1323,7 @@ function mergeDbOnLoad(gist,local){
     ruangan:   mergeArrClient(gist.ruangan||[],local.ruangan||[]),
     kas:       mergeArrClient(gist.kas||[],local.kas||[]),
     regulasi:   mergeRegulasisClient(gist.regulasi||{},local.regulasi||{}),
+    sponsors:   mergeArrClient(gist.sponsors||[],local.sponsors||[]),
     timelineProker: mergeArrClient(gist.timelineProker||[],local.timelineProker||[]),
     kpi:            mergeArrClient(gist.kpi||[],           local.kpi||[]),
     mediaCenter:    mergeArrClient(gist.mediaCenter||[],   local.mediaCenter||[]),
@@ -1355,8 +1352,8 @@ function getCurrentViewRender(){
     {id:'assetView',    fn:()=>{ renderSidebar(); renderAssets(); }},
     {id:'infoView',     fn:()=>{ renderSidebar(); renderInfo(); updateBellBadge(); }},
     {id:'settingsView', fn:()=>{ renderSidebar(); renderSettings(); }},
-    {id:'cultureView',  fn:()=>{ renderSidebar(); renderTimelineProker(); }},
-    {id:'komunitasView',fn:()=>{ renderSidebar(); renderRegulasi(); }},
+    {id:'cultureView',  fn:()=>{ renderSidebar(); renderCultures(); }},
+    {id:'sponsorView', fn:()=>{ renderSidebar(); renderSponsors(); }},
     {id:'kpiView',      fn:()=>{ renderSidebar(); renderKPI(); }},
     {id:'mediaView',    fn:()=>{ renderSidebar(); renderMediaCenter(); }},
     {id:'aspirasiView', fn:()=>{ renderSidebar(); renderAspirasi(); }},
@@ -1619,7 +1616,7 @@ document.getElementById('navOrgName').addEventListener('mouseleave',()=>{
   if(allItem) allItem.addEventListener('click',()=>{ if(window.innerWidth<=768) closeSidebar(); });
   /* Sidebar fitur proxy → trigger existing btn*View handlers */
   const map={
-    'sbn-org':'btnOrgView','sbn-kom':'btnKomunitasView','sbn-cul':'btnCultureView','sbn-prj':'btnProjectView',
+    'sbn-org':'btnOrgView','sbn-spn':'btnSponsorView','sbn-cul':'btnCultureView','sbn-prj':'btnProjectView',
     'sbn-bc':'btnBroadcastView','sbn-lom':'btnLombaView','sbn-per':'btnPersView',
     'sbn-rua':'btnRuanganView','sbn-not':'btnNotulensiView','sbn-ast':'btnAssetView',
     'sbn-inf':'btnInfoView','sbn-set':'btnSettingsView',
@@ -1853,10 +1850,10 @@ function select(id){
   activeId=id; activeFilter='all'; filterMemberName=null; memberSearchQuery='';
   document.querySelectorAll('.filter-btn').forEach(b=>b.classList.toggle('active',b.dataset.f==='all'));
   /* deactivate feature nav */
-  ['btnOrgView','btnAssetView','btnInfoView','btnSettingsView','btnProjectView','btnCultureView','btnKomunitasView','btnNotulensiView','btnBroadcastView','btnLombaView','btnPersView','btnRuanganView','btnSpinnerView','btnBracketView','btnKasView','btnPapanTulisView','btnKpiView','btnMediaView','btnAspirasiView','btnPemasaranView']
+  ['btnOrgView','btnAssetView','btnInfoView','btnSettingsView','btnProjectView','btnCultureView','btnSponsorView','btnNotulensiView','btnBroadcastView','btnLombaView','btnPersView','btnRuanganView','btnSpinnerView','btnBracketView','btnKasView','btnPapanTulisView','btnKpiView','btnMediaView','btnAspirasiView','btnPemasaranView']
     .forEach(id=>{ const el=document.getElementById(id); if(el) el.classList.remove('active'); });
   viewMode='tasks';
-  ['orgView','assetView','infoView','settingsView','projectView','cultureView','komunitasView','notulensiView','broadcastView','lombaView','persView','ruanganView','spinnerView','bracketView','gitGuideView','kasView','papanTulisView','hitungMundurView','rundownView','kpiView','mediaView','aspirasiView','pemasaranView']
+  ['orgView','assetView','infoView','settingsView','projectView','cultureView','sponsorView','notulensiView','broadcastView','lombaView','persView','ruanganView','spinnerView','bracketView','gitGuideView','kasView','papanTulisView','hitungMundurView','rundownView','kpiView','mediaView','aspirasiView','pemasaranView']
     .forEach(id=>{ const el=document.getElementById(id); if(el) el.style.display='none'; });
   renderSidebar(); renderMain();
 }
@@ -1869,9 +1866,9 @@ document.getElementById('allItem').addEventListener('click',()=>select(ALL));
 function renderMain(){
   const empty=document.getElementById('emptyState');
   const tv=document.getElementById('taskView');
-  ['orgView','assetView','infoView','settingsView','projectView','cultureView','komunitasView','notulensiView','broadcastView','lombaView','persView','ruanganView','spinnerView','bracketView','gitGuideView','kasView','papanTulisView','hitungMundurView','rundownView','kpiView','mediaView','aspirasiView','pemasaranView']
+  ['orgView','assetView','infoView','settingsView','projectView','cultureView','sponsorView','notulensiView','broadcastView','lombaView','persView','ruanganView','spinnerView','bracketView','gitGuideView','kasView','papanTulisView','hitungMundurView','rundownView','kpiView','mediaView','aspirasiView','pemasaranView']
     .forEach(id=>{ const el=document.getElementById(id); if(el) el.style.display='none'; });
-  ['btnAssetView','btnInfoView','btnSettingsView','btnProjectView','btnCultureView','btnKomunitasView','btnNotulensiView','btnBroadcastView','btnLombaView','btnOrgView','btnPersView','btnRuanganView','btnSpinnerView','btnBracketView','btnKasView','btnPapanTulisView','btnHitungMundurView','btnRundownView','btnKpiView','btnMediaView','btnAspirasiView','btnPemasaranView']
+  ['btnAssetView','btnInfoView','btnSettingsView','btnProjectView','btnCultureView','btnSponsorView','btnNotulensiView','btnBroadcastView','btnLombaView','btnOrgView','btnPersView','btnRuanganView','btnSpinnerView','btnBracketView','btnKasView','btnPapanTulisView','btnHitungMundurView','btnRundownView','btnKpiView','btnMediaView','btnAspirasiView','btnPemasaranView']
     .forEach(id=>{ const el=document.getElementById(id); if(el) el.classList.remove('active'); });
   viewMode='tasks';
 
@@ -2272,9 +2269,9 @@ document.getElementById('memberSearchInput').addEventListener('input',function()
 ══════════════════════════════════════════ */
 /* helper: hide all feature views, deactivate all nav buttons */
 function hideAllViews(){
-  ['taskView','orgView','assetView','infoView','settingsView','projectView','cultureView','komunitasView','notulensiView','broadcastView','lombaView','persView','ruanganView','spinnerView','bracketView','gitGuideView','kasView','papanTulisView','hitungMundurView','rundownView','kpiView','mediaView','aspirasiView','pemasaranView']
+  ['taskView','orgView','assetView','infoView','settingsView','projectView','cultureView','sponsorView','notulensiView','broadcastView','lombaView','persView','ruanganView','spinnerView','bracketView','gitGuideView','kasView','papanTulisView','hitungMundurView','rundownView','kpiView','mediaView','aspirasiView','pemasaranView']
     .forEach(id=>{ const el=document.getElementById(id); if(el) el.style.display='none'; });
-  ['btnOrgView','btnAssetView','btnInfoView','btnSettingsView','btnProjectView','btnCultureView','btnKomunitasView','btnNotulensiView','btnBroadcastView','btnLombaView','btnPersView','btnRuanganView','btnSpinnerView','btnBracketView','btnKasView','btnPapanTulisView','btnHitungMundurView','btnRundownView','btnKpiView','btnMediaView','btnAspirasiView','btnPemasaranView']
+  ['btnOrgView','btnAssetView','btnInfoView','btnSettingsView','btnProjectView','btnCultureView','btnSponsorView','btnNotulensiView','btnBroadcastView','btnLombaView','btnPersView','btnRuanganView','btnSpinnerView','btnBracketView','btnKasView','btnPapanTulisView','btnHitungMundurView','btnRundownView','btnKpiView','btnMediaView','btnAspirasiView','btnPemasaranView']
     .forEach(id=>{ const el=document.getElementById(id); if(el) el.classList.remove('active'); });
   document.getElementById('emptyState').style.display='none';
   document.getElementById('fabCulture').style.display='none';
@@ -2384,27 +2381,35 @@ document.getElementById('btnCultureView').addEventListener('click',()=>{
     hideAllViews();
     cv.style.display='flex';
     document.getElementById('btnCultureView').classList.add('active');
-    fab.style.display='none';
-    renderSidebar(); renderTimelineProker();
+    fab.textContent='🌱'; fab.title='Tambah Proker';
+    if(role==='admin') fab.style.display='flex';
+    renderSidebar(); renderCultures();
   }
 });
-document.getElementById('fabCulture').addEventListener('click',()=>openModal('culture-add',{}));
+document.getElementById('fabCulture').addEventListener('click',()=>{
+  if(document.getElementById('sponsorView').style.display!=='none') openModal('sponsor-add',{});
+  else openModal('culture-add',{});
+});
 
-document.getElementById('btnKomunitasView').addEventListener('click',()=>{
-  const kv=document.getElementById('komunitasView');
+document.getElementById('btnSponsorView').addEventListener('click',()=>{
+  const sv=document.getElementById('sponsorView');
   const tv=document.getElementById('taskView');
   const empty=document.getElementById('emptyState');
-  if(kv.style.display!=='none'){
-    kv.style.display='none';
-    document.getElementById('btnKomunitasView').classList.remove('active');
+  const fab=document.getElementById('fabCulture');
+  if(sv.style.display!=='none'){
+    sv.style.display='none';
+    document.getElementById('btnSponsorView').classList.remove('active');
+    fab.style.display='none';
     if(activeId){ tv.style.display='flex'; empty.style.display='none'; }
     else { empty.style.display='flex'; }
   } else {
     activeId=null; viewMode='tasks';
     hideAllViews();
-    kv.style.display='flex';
-    document.getElementById('btnKomunitasView').classList.add('active');
-    renderSidebar(); renderRegulasi();
+    sv.style.display='flex';
+    document.getElementById('btnSponsorView').classList.add('active');
+    fab.textContent='🏦'; fab.title='Tambah Sponsor';
+    if(role==='admin') fab.style.display='flex';
+    renderSidebar(); renderSponsors();
   }
 });
 
@@ -3290,15 +3295,21 @@ function openModal(mode, ctx){
 
   else if(mode==='culture-add'||mode==='culture-edit'){
     const c=mode==='culture-edit'?db.cultures.find(x=>x.id===ctx.id):null;
-    title.textContent=mode==='culture-add'?'Tambah Sejarah':'Edit Sejarah';
+    title.textContent=mode==='culture-add'?'Tambah Proker':'Edit Proker';
     body.innerHTML=`
       <div class="form-group">
-        <label class="form-label">Judul / Nama Milestone *</label>
-        <input class="form-input" id="fi-ctitle" value="${esc(c?.title||'')}" placeholder="misal: Mulai rutin standup harian, Lahirnya SOP Git Flow…" maxlength="80"/>
+        <label class="form-label">Nama Proker *</label>
+        <input class="form-input" id="fi-ctitle" value="${esc(c?.title||'')}" placeholder="misal: Musyawarah Mahasiswa, Pelatihan Kader, Expo Kampus." maxlength="80"/>
       </div>
-      <div class="form-group">
-        <label class="form-label">Tanggal <span style="font-size:.65rem;color:var(--muted);font-weight:400">(opsional — untuk urutan timeline)</span></label>
-        <input class="form-input" type="date" id="fi-cdate" value="${c?.date||''}"/>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Tanggal Mulai <span style="font-size:.65rem;color:var(--muted);font-weight:400">(opsional — urutan timeline)</span></label>
+          <input class="form-input" type="date" id="fi-cdate" value="${c?.date||ctx.date||''}"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tanggal Selesai <span style="font-size:.65rem;color:var(--muted);font-weight:400">(opsional)</span></label>
+          <input class="form-input" type="date" id="fi-cdateend" value="${c?.dateEnd||''}" min="${c?.date||ctx.date||''}"/>
+        </div>
       </div>
       <div class="form-group">
         <label class="form-label">Kategori <span style="font-size:.65rem;color:var(--muted);font-weight:400">(opsional)</span></label>
@@ -3311,10 +3322,63 @@ function openModal(mode, ctx){
       </div>
       <div class="form-group">
         <label class="form-label">Deskripsi <span style="font-size:.65rem;color:var(--muted);font-weight:400">(opsional)</span></label>
-        <textarea class="form-textarea" id="fi-cdesc" placeholder="Ceritakan konteks atau makna dari momen ini…" rows="4">${esc(c?.description||'')}</textarea>
+        <textarea class="form-textarea" id="fi-cdesc" placeholder="Ceritakan konteks atau detail proker ini…" rows="4">${esc(c?.description||'')}</textarea>
       </div>
     `;
     document.getElementById('fi-ctitle').focus();
+  }
+
+  else if(mode==='sponsor-add'||mode==='sponsor-edit'){
+    const s=mode==='sponsor-edit'?(db.sponsors||[]).find(x=>x.id===ctx.id):null;
+    title.textContent=mode==='sponsor-add'?'Tambah Sponsor':'Edit Sponsor';
+    const katOpts=['Bank','BUMN','Swasta','Komunitas','Partner Teknologi','Pemerintah','Lainnya'];
+    const statusOpts=['Belum dihubungi','Dihubungi','Pertemuan','Proposal terkirim','Deal','Ditolak'];
+    body.innerHTML=`
+      <div class="form-group">
+        <label class="form-label">Nama Perusahaan / Sponsor *</label>
+        <input class="form-input" id="fi-sp-nama" value="${esc(s?.nama||'')}" placeholder="misal: Bank BRI, Telkom Indonesia, Komunitas XYZ" maxlength="120"/>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Kategori</label>
+          <select class="form-select" id="fi-sp-kategori">
+            <option value="">- Pilih kategori</option>
+            ${katOpts.map(k=>`<option value="${esc(k)}" ${s?.kategori===k?'selected':''}>${esc(k)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Status Follow-up</label>
+          <select class="form-select" id="fi-sp-status">
+            ${statusOpts.map(k=>`<option value="${esc(k)}" ${(s?.status||statusOpts[0])===k?'selected':''}>${esc(k)}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Nama PIC</label>
+          <input class="form-input" id="fi-sp-pic" value="${esc(s?.pic||'')}" placeholder="Nama kontak" maxlength="100"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email PIC</label>
+          <input class="form-input" type="email" id="fi-sp-email" value="${esc(s?.email||'')}" placeholder="nama@perusahaan.com"/>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">WhatsApp / Telepon</label>
+          <input class="form-input" id="fi-sp-wa" value="${esc(s?.whatsapp||'')}" placeholder="08xxxxxxxxxx"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Link (Website / Sosmed / Dokumen)</label>
+          <input class="form-input" id="fi-sp-link" value="${esc(s?.link||'')}" placeholder="https://..."/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Catatan</label>
+        <textarea class="form-textarea" id="fi-sp-catatan" rows="3" placeholder="Riwayat komunikasi, tawaran dukungan, follow-up berikutnya…">${esc(s?.catatan||'')}</textarea>
+      </div>
+    `;
+    document.getElementById('fi-sp-nama').focus();
   }
 
   else if(mode==='notul-topik-add'||mode==='notul-topik-edit'){
@@ -3628,130 +3692,6 @@ function openModal(mode, ctx){
       document.getElementById('fi-ide-pool-wrap').style.display=this.checked?'none':'';
     });
     document.getElementById('fi-peserta-kel').focus();
-  }
-
-  else if(mode==='vismis-edit'){
-    const km=db.regulasi;
-    title.textContent='Edit Visi & Misi';
-    body.innerHTML=`
-      <div class="form-group">
-        <label class="form-label">Visi</label>
-        <textarea class="form-textarea" id="fi-visi" rows="3" placeholder="Visi organisasi…">${esc(km.visi||'')}</textarea>
-      </div>
-      <div class="form-group">
-        <label class="form-label">Misi</label>
-        <textarea class="form-textarea" id="fi-misi" rows="5" placeholder="Misi organisasi… (satu misi per baris)">${esc(km.misi||'')}</textarea>
-      </div>
-    `;
-    document.getElementById('fi-visi').focus();
-  }
-
-  else if(mode==='syarat-add'||mode==='syarat-edit'){
-    const listKey=mCtx.listKey||'syaratAnggota';
-    const listLabel=listKey==='syaratTim'?'Syarat Tim':'Syarat Anggota';
-    const s=mode==='syarat-edit'?(db.regulasi[listKey]||[]).find(x=>x.id===mCtx.id):null;
-    title.textContent=mode==='syarat-add'?`Tambah ${listLabel}`:`Edit ${listLabel}`;
-    body.innerHTML=`
-      <div class="form-group">
-        <label class="form-label">Nama Syarat</label>
-        <input class="form-input" id="fi-sy-nama" type="text" value="${esc(s?.nama||'')}" placeholder="Contoh: Aktif di grup komunikasi" maxlength="100"/>
-      </div>
-      <div class="form-group">
-        <label class="form-label">Tipe</label>
-        <select class="form-select" id="fi-sy-tipe">
-          <option value="non-it" ${(!s?.tipe||s?.tipe==='non-it'||s?.tipe==='umum')?'selected':''}>Non-IT</option>
-          <option value="it" ${s?.tipe==='it'?'selected':''}>IT</option>
-          <option value="keduanya" ${s?.tipe==='keduanya'?'selected':''}>Keduanya (IT &amp; Non-IT)</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label class="form-label">Keterangan <span style="font-size:.65rem;color:var(--muted);font-weight:400">(opsional)</span></label>
-        <textarea class="form-textarea" id="fi-sy-ket" rows="3" placeholder="Penjelasan lebih lanjut…">${esc(s?.keterangan||'')}</textarea>
-      </div>
-      <div class="form-group">
-        <label class="form-label">URL Referensi <span style="font-size:.65rem;color:var(--muted);font-weight:400">(opsional)</span></label>
-        <input class="form-input" id="fi-sy-url" type="url" value="${esc(s?.url||'')}" placeholder="https://…"/>
-      </div>
-    `;
-    document.getElementById('fi-sy-nama').focus();
-  }
-
-  else if(mode==='sanksi-add'||mode==='sanksi-edit'){
-    const s=mode==='sanksi-edit'?(db.regulasi.sanksi||[]).find(x=>x.id===mCtx.id):null;
-    title.textContent=mode==='sanksi-add'?'Tambah Sanksi':'Edit Sanksi';
-    const today=new Date().toISOString().slice(0,10);
-    body.innerHTML=`
-      <div class="form-group">
-        <label class="form-label">Nama Member</label>
-        <input class="form-input" id="fi-sk-name" type="text" value="${esc(s?.name||'')}" placeholder="Nama member" maxlength="80"/>
-      </div>
-      <div class="form-group">
-        <label class="form-label">Kelompok <span style="font-size:.65rem;color:var(--muted);font-weight:400">(opsional)</span></label>
-        <select class="form-select" id="fi-sk-kel">
-          <option value="">— Tidak ada —</option>
-          ${(db.kelompoks||[]).filter(k=>!k.deleted).map(k=>`<option value="${esc(k.name)}" ${(s?.kelompok===k.name)?'selected':''}>${esc(k.name)}</option>`).join('')}
-        </select>
-      </div>
-      <div class="form-group">
-        <label class="form-label">Level Sanksi</label>
-        <select class="form-select" id="fi-sk-level">
-          <option value="1" ${(s?.level||1)===1?'selected':''}>🟡 Warning 1</option>
-          <option value="2" ${s?.level===2?'selected':''}>🟠 Warning 2</option>
-          <option value="3" ${s?.level===3?'selected':''}>🔴 Blacklist</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label class="form-label">Alasan <span style="font-size:.65rem;color:var(--muted);font-weight:400">(opsional)</span></label>
-        <textarea class="form-textarea" id="fi-sk-alasan" rows="3" placeholder="Pelanggaran yang dilakukan…">${esc(s?.alasan||'')}</textarea>
-      </div>
-      <div class="form-group">
-        <label class="form-label">Tanggal</label>
-        <input class="form-input" id="fi-sk-date" type="date" value="${s?.date||today}"/>
-      </div>
-    `;
-    document.getElementById('fi-sk-name').focus();
-  }
-
-  else if(mode==='keuntungan-add'||mode==='keuntungan-edit'){
-    const s=mode==='keuntungan-edit'?(db.regulasi.keuntungan||[]).find(x=>x.id===mCtx.id):null;
-    const selKels=s?.kelompoks||[];
-    title.textContent=mode==='keuntungan-add'?'Tambah Keuntungan':'Edit Keuntungan';
-    const kelPills=(db.kelompoks||[]).filter(k=>!k.deleted).map(k=>{
-      const checked=selKels.includes(k.name);
-      return `<label style="display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:99px;font-size:.78rem;font-weight:600;cursor:pointer;border:1.5px solid ${checked?'var(--accent)':'var(--bd)'};background:${checked?'var(--accent)':'transparent'};color:${checked?'#fff':'var(--dim)'};transition:.15s" class="kt-kel-pill">
-        <input type="checkbox" name="kt-kel" value="${esc(k.name)}" ${checked?'checked':''} style="display:none"/>
-        ${esc(k.name)}
-      </label>`;
-    }).join('');
-    body.innerHTML=`
-      <div class="form-group">
-        <label class="form-label">Nama Keuntungan</label>
-        <input class="form-input" id="fi-kt-nama" type="text" value="${esc(s?.nama||'')}" placeholder="Contoh: Akses mentoring eksklusif" maxlength="120"/>
-      </div>
-      <div class="form-group">
-        <label class="form-label">Berlaku untuk kelompok <span style="font-size:.65rem;color:var(--muted);font-weight:400">(kosong = semua)</span></label>
-        <div id="fi-kt-kel" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${kelPills}</div>
-      </div>
-      <div class="form-group">
-        <label class="form-label">Keterangan <span style="font-size:.65rem;color:var(--muted);font-weight:400">(opsional)</span></label>
-        <textarea class="form-textarea" id="fi-kt-ket" rows="3" placeholder="Penjelasan lebih lanjut…">${esc(s?.keterangan||'')}</textarea>
-      </div>
-      <div class="form-group">
-        <label class="form-label">URL Referensi <span style="font-size:.65rem;color:var(--muted);font-weight:400">(opsional)</span></label>
-        <input class="form-input" id="fi-kt-url" type="url" value="${esc(s?.url||'')}" placeholder="https://…"/>
-      </div>
-    `;
-    /* pill toggle style */
-    body.querySelectorAll('.kt-kel-pill').forEach(lbl=>{
-      lbl.addEventListener('click',()=>{
-        const cb=lbl.querySelector('input');
-        cb.checked=!cb.checked;
-        lbl.style.background=cb.checked?'var(--accent)':'transparent';
-        lbl.style.color=cb.checked?'#fff':'var(--dim)';
-        lbl.style.borderColor=cb.checked?'var(--accent)':'var(--bd)';
-      });
-    });
-    document.getElementById('fi-kt-nama').focus();
   }
 
   else if(mode==='spinner-add'||mode==='spinner-edit'){
@@ -4249,79 +4189,50 @@ document.getElementById('modalSave').addEventListener('click',()=>{
     save(); renderProject(); closeModal();
   }
 
-  /* ── Regulasi modal save ── */
-  else if(mMode==='vismis-edit'){
-    db.regulasi.visi=document.getElementById('fi-visi').value.trim();
-    db.regulasi.misi=document.getElementById('fi-misi').value.trim();
-    save(); renderKomunitas(); closeModal();
-  }
-  else if(mMode==='syarat-add'||mMode==='syarat-edit'){
-    const nama=document.getElementById('fi-sy-nama').value.trim();
-    if(!nama) return;
-    const tipe=document.getElementById('fi-sy-tipe').value;
-    const keterangan=document.getElementById('fi-sy-ket').value.trim();
-    const url=document.getElementById('fi-sy-url').value.trim();
-    const listKey=mCtx.listKey||'syaratAnggota';
-    if(mMode==='syarat-add'){
-      db.regulasi[listKey]=(db.regulasi[listKey]||[]);
-      db.regulasi[listKey].push(touch({id:uid(),nama,tipe,keterangan,url}));
-    } else {
-      const s=(db.regulasi[listKey]||[]).find(x=>x.id===mCtx.id);
-      if(!s) return;
-      s.nama=nama; s.tipe=tipe; s.keterangan=keterangan; s.url=url; touch(s);
-    }
-    save(); renderKomunitas(); closeModal();
-  }
-  else if(mMode==='sanksi-add'||mMode==='sanksi-edit'){
-    const name=document.getElementById('fi-sk-name').value.trim();
-    if(!name) return;
-    const kelompok=document.getElementById('fi-sk-kel').value.trim();
-    const level=parseInt(document.getElementById('fi-sk-level').value);
-    const alasan=document.getElementById('fi-sk-alasan').value.trim();
-    const date=document.getElementById('fi-sk-date').value||null;
-    if(mMode==='sanksi-add'){
-      db.regulasi.sanksi=(db.regulasi.sanksi||[]);
-      db.regulasi.sanksi.push(touch({id:uid(),name,kelompok,level,alasan,date}));
-    } else {
-      const s=(db.regulasi.sanksi||[]).find(x=>x.id===mCtx.id);
-      if(!s) return;
-      s.name=name; s.kelompok=kelompok; s.level=level; s.alasan=alasan; s.date=date; touch(s);
-    }
-    save(); renderKomunitas(); closeModal();
-  }
-  else if(mMode==='keuntungan-add'||mMode==='keuntungan-edit'){
-    const nama=document.getElementById('fi-kt-nama').value.trim();
-    if(!nama) return;
-    const kelompoks=[...document.querySelectorAll('#fi-kt-kel input[name="kt-kel"]:checked')].map(cb=>cb.value);
-    const keterangan=document.getElementById('fi-kt-ket').value.trim();
-    const url=document.getElementById('fi-kt-url').value.trim();
-    if(mMode==='keuntungan-add'){
-      db.regulasi.keuntungan=(db.regulasi.keuntungan||[]);
-      db.regulasi.keuntungan.push(touch({id:uid(),nama,kelompoks,keterangan,url}));
-    } else {
-      const s=(db.regulasi.keuntungan||[]).find(x=>x.id===mCtx.id);
-      if(!s) return;
-      s.nama=nama; s.kelompoks=kelompoks; s.keterangan=keterangan; s.url=url; touch(s);
-    }
-    save(); renderKomunitas(); closeModal();
-  }
-
   /* ── Culture modal save ── */
   else if(mMode==='culture-add'||mMode==='culture-edit'){
     const title_v=document.getElementById('fi-ctitle').value.trim();
     if(!title_v) return;
     const date_v=document.getElementById('fi-cdate').value||null;
+    let dateEnd_v=document.getElementById('fi-cdateend').value||null;
+    if(date_v&&dateEnd_v&&dateEnd_v<date_v){ alert('Tanggal selesai tidak boleh sebelum tanggal mulai.'); return; }
+    if(dateEnd_v===date_v) dateEnd_v=null;
     const type_v=document.getElementById('fi-ctype').value||null;
     const desc_v=document.getElementById('fi-cdesc').value.trim()||null;
     if(mMode==='culture-add'){
       db.cultures=(db.cultures||[]);
-      db.cultures.push(touch({id:uid(),title:title_v,date:date_v,type:type_v,description:desc_v,createdAt:Date.now()}));
+      db.cultures.push(touch({id:uid(),title:title_v,date:date_v,dateEnd:dateEnd_v,type:type_v,description:desc_v,createdAt:Date.now()}));
     } else {
       const c=db.cultures.find(x=>x.id===mCtx.id);
       if(!c) return;
-      c.title=title_v; c.date=date_v; c.type=type_v; c.description=desc_v; touch(c);
+      c.title=title_v; c.date=date_v; c.dateEnd=dateEnd_v; c.type=type_v; c.description=desc_v; touch(c);
     }
     save(); renderCultures(); closeModal();
+  }
+
+  /* ── Sponsor modal save ── */
+  else if(mMode==='sponsor-add'||mMode==='sponsor-edit'){
+    const nama=document.getElementById('fi-sp-nama').value.trim();
+    if(!nama) return;
+    const s={
+      nama,
+      kategori:document.getElementById('fi-sp-kategori').value||null,
+      pic:document.getElementById('fi-sp-pic').value.trim()||null,
+      email:document.getElementById('fi-sp-email').value.trim()||null,
+      whatsapp:document.getElementById('fi-sp-wa').value.trim()||null,
+      link:document.getElementById('fi-sp-link').value.trim()||null,
+      status:document.getElementById('fi-sp-status').value||'Belum dihubungi',
+      catatan:document.getElementById('fi-sp-catatan').value.trim()||null,
+    };
+    if(mMode==='sponsor-add'){
+      db.sponsors=(db.sponsors||[]);
+      db.sponsors.push(touch(Object.assign({id:uid(),createdAt:Date.now()},s)));
+    } else {
+      const item=(db.sponsors||[]).find(x=>x.id===mCtx.id);
+      if(!item) return;
+      Object.assign(item,s); touch(item);
+    }
+    save(); renderSponsors(); closeModal();
   }
 
   /* ── Notulensi topik save ── */
@@ -5584,485 +5495,208 @@ function renderGitGuide(){
 }
 
 /* ══════════════════════════════════════════
-   CULTURE VIEW
+   TIMELINE PROKER VIEW
 ══════════════════════════════════════════ */
+let cultureViewMode='timeline'; /* 'timeline' | 'calendar' */
+let cultureCalMonth=1;          /* 1-12, tahun 2027 */
+
 function renderCultures(){
   const area=document.getElementById('cultureArea');
   area.innerHTML='';
 
   const toolbar=document.createElement('div');
   toolbar.className='asset-toolbar';
-  toolbar.style.cssText='';
-  toolbar.innerHTML=`<span class="asset-toolbar-title">Sejarah Organisasi</span>`;
+  toolbar.innerHTML=`<span class="asset-toolbar-title">Timeline Proker</span>
+    <div style="display:flex;gap:6px;margin-left:auto">
+      <button class="cv-toggle-btn ${cultureViewMode==='timeline'?'active':''}" id="cvToggleTimeline">Timeline</button>
+      <button class="cv-toggle-btn ${cultureViewMode==='calendar'?'active':''}" id="cvToggleCalendar">Kalender 2027</button>
+    </div>`;
   area.appendChild(toolbar);
+  toolbar.querySelector('#cvToggleTimeline').addEventListener('click',()=>{ cultureViewMode='timeline'; renderCultures(); });
+  toolbar.querySelector('#cvToggleCalendar').addEventListener('click',()=>{ cultureViewMode='calendar'; renderCultures(); });
 
-  const cultures=(db.cultures||[]).filter(c=>!c.deleted);
-  if(!cultures.length){
+  const sorted=[...(db.cultures||[]).filter(c=>!c.deleted)].sort((a,b)=>{
+    const ka=a.date||new Date(a.createdAt||0).toISOString().slice(0,10);
+    const kb=b.date||new Date(b.createdAt||0).toISOString().slice(0,10);
+    return ka<kb?-1:ka>kb?1:(a.createdAt||0)-(b.createdAt||0);
+  });
+  if(!sorted.length){
     const e=document.createElement('div');
     e.className='asset-empty';
-    e.textContent='Belum ada catatan sejarah organisasi.';
+    e.textContent='Belum ada proker. Tambah proker pertama!';
     area.appendChild(e); return;
   }
 
-  /* Sort: has date → by date asc; no date → by createdAt asc. Newest at top = reverse. */
-  const sorted=[...cultures].sort((a,b)=>{
-    const ka=a.date||new Date(a.createdAt).toISOString().slice(0,10);
-    const kb=b.date||new Date(b.createdAt).toISOString().slice(0,10);
-    return ka<kb?-1:ka>kb?1:0;
-  });
-
   const MONTH=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Ags','Sep','Okt','Nov','Des'];
   function fmtDate(d){
-    if(!d) return null;
+    if(!d) return '';
     const [y,m,dd]=d.split('-');
     return `${parseInt(dd)} ${MONTH[parseInt(m)-1]} ${y}`;
   }
-
-  const BADGE_LABEL={internal:'🏠 Internal',eksternal:'🌐 Eksternal',kolaborasi:'🤝 Kolaborasi'};
-
-  const tl=document.createElement('div');
-  tl.className='culture-timeline';
-
-  /* Rendered bottom-to-top visually: oldest at bottom → render reversed in DOM, then CSS flex-col-reverse */
-  tl.style.display='flex';
-  tl.style.flexDirection='column-reverse';
-
-  sorted.forEach((c,i)=>{
-    const side=i%2===0?'tl-left':'tl-right';
-    const item=document.createElement('div');
-    item.className=`culture-timeline-item ${side}`;
-
-    const dot=document.createElement('div');
-    dot.className='culture-tl-dot';
-
-    const card=document.createElement('div');
-    card.className='culture-tl-card';
-
-    const dateStr=fmtDate(c.date);
-    const badgeHtml=c.type&&BADGE_LABEL[c.type]?`<div class="culture-tl-badge ${c.type}">${BADGE_LABEL[c.type]}</div>`:'';
-    const descHtml=c.description?`<div class="culture-tl-desc">${esc(c.description)}</div>`:'';
-    const actsHtml=role==='admin'?`<div class="culture-tl-acts">
-      <button class="asset-act-btn" data-culture-edit="${c.id}">✎</button>
-      <button class="asset-act-btn del" data-culture-del="${c.id}">✕</button>
+  function delProker(c){
+    if(!confirm(`Hapus proker "${c.title}"?`)) return;
+    touch(Object.assign(c,{deleted:true})); save(); renderCultures();
+  }
+  function actsHtml(c){
+    return role==='admin'?`<div class="culture-tl-acts">
+      <button class="asset-act-btn" data-culture-edit="${c.id}" title="Edit">✎</button>
+      <button class="asset-act-btn del" data-culture-del="${c.id}" title="Hapus">🗑</button>
     </div>`:'';
-
-    card.innerHTML=`
-      ${badgeHtml}
-      ${dateStr?`<div class="culture-tl-date">${dateStr}</div>`:''}
-      <div class="culture-tl-title">${esc(c.title)}</div>
-      ${descHtml}
-      ${actsHtml}
-    `;
-    card.querySelector('[data-culture-edit]')?.addEventListener('click',()=>openModal('culture-edit',{id:c.id}));
-    card.querySelector('[data-culture-del]')?.addEventListener('click',()=>{
-      if(!confirm(`Hapus "${c.title}"?`)) return;
-      touch(Object.assign(c,{deleted:true})); save(); renderCultures();
+  }
+  function bindActs(root,c){
+    root.querySelector('[data-culture-edit]')?.addEventListener('click',()=>openModal('culture-edit',{id:c.id}));
+    root.querySelector('[data-culture-del]')?.addEventListener('click',()=>delProker(c));
+  }
+  function appendNoDate(sorted){
+    const noDate=sorted.filter(c=>!c.date);
+    if(!noDate.length) return;
+    const box=document.createElement('div');
+    box.style.cssText='margin-top:14px;padding:10px 12px;border:1px dashed var(--bd);border-radius:8px';
+    box.innerHTML='<div style="font-size:.72rem;font-weight:700;color:var(--dim);margin-bottom:6px">Tanpa tanggal</div>';
+    noDate.forEach(c=>{
+      const row=document.createElement('div');
+      row.style.cssText='display:flex;align-items:center;gap:8px;padding:5px 0;font-size:.76rem';
+      row.innerHTML=`<span style="flex:1">${esc(c.title)}</span>${actsHtml(c)}`;
+      bindActs(row,c); box.appendChild(row);
     });
+    area.appendChild(box);
+  }
 
-    item.appendChild(card);
-    item.appendChild(dot);
-    tl.appendChild(item);
+  if(cultureViewMode==='timeline'){
+    const BADGE_LABEL={internal:'🏠 Internal',eksternal:'🌐 Eksternal',kolaborasi:'🤝 Kolaborasi'};
+    const tl=document.createElement('div');
+    tl.className='culture-timeline';
+    tl.style.display='flex';
+    tl.style.flexDirection='column-reverse';
+
+    sorted.filter(c=>c.date).forEach((c,i)=>{
+      const item=document.createElement('div');
+      item.className=`culture-timeline-item ${i%2===0?'tl-left':'tl-right'}`;
+      const dot=document.createElement('div');
+      dot.className='culture-tl-dot';
+      const card=document.createElement('div');
+      card.className='culture-tl-card';
+      const dateStr=c.date?(c.dateEnd&&c.dateEnd>c.date?`${fmtDate(c.date)} — ${fmtDate(c.dateEnd)}`:fmtDate(c.date)):'';
+      const badgeHtml=c.type&&BADGE_LABEL[c.type]?`<div class="culture-tl-badge ${c.type}">${BADGE_LABEL[c.type]}</div>`:'';
+      const descHtml=c.description?`<div class="culture-tl-desc">${esc(c.description)}</div>`:'';
+      card.innerHTML=`${badgeHtml}${dateStr?`<div class="culture-tl-date">${dateStr}</div>`:''}
+        <div class="culture-tl-title">${esc(c.title)}</div>${descHtml}${actsHtml(c)}`;
+      bindActs(card,c);
+      item.appendChild(card); item.appendChild(dot); tl.appendChild(item);
+    });
+    area.appendChild(tl); appendNoDate(sorted); return;
+  }
+
+  /* Kalender Januari - Desember 2027 */
+  const bar=document.createElement('div');
+  bar.className='cv-cal-bar';
+  bar.innerHTML=`<span style="font-size:.8rem;font-weight:700;color:var(--text)">Bulan</span>
+    <select class="cv-cal-select" id="cvCalMonth">${MONTH.map((m,i)=>`<option value="${i+1}" ${cultureCalMonth===i+1?'selected':''}>${m} 2027</option>`).join('')}</select>
+    <span style="font-size:.7rem;color:var(--dim)">Klik tanggal untuk tambah proker, klik proker untuk edit</span>`;
+  area.appendChild(bar);
+  bar.querySelector('#cvCalMonth').addEventListener('change',e=>{ cultureCalMonth=Number(e.target.value); renderCultures(); });
+
+  const year=2027, month=cultureCalMonth;
+  const daysInMonth=new Date(year,month,0).getDate();
+  const padCount=(new Date(year,month-1,1).getDay()+6)%7;
+  const grid=document.createElement('div');
+  grid.className='cv-cal-grid';
+  ['Sen','Sel','Rab','Kam','Jum','Sab','Min'].forEach(h=>{
+    const el=document.createElement('div'); el.className='cv-cal-head'; el.textContent=h; grid.appendChild(el);
   });
-
-  area.appendChild(tl);
+  for(let p=0;p<padCount;p++){
+    const el=document.createElement('div'); el.className='cv-cal-day pad'; grid.appendChild(el);
+  }
+  for(let day=1;day<=daysInMonth;day++){
+    const iso=`${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    const dayItems=sorted.filter(c=>{
+      if(!c.date) return false;
+      return c.date<=iso && iso<=(c.dateEnd||c.date);
+    });
+    const cell=document.createElement('div');
+    cell.className='cv-cal-day';
+    cell.title=role==='admin'?`Tambah proker di ${fmtDate(iso)}`:fmtDate(iso);
+    const num=document.createElement('div'); num.className='cv-cal-num'; num.textContent=day; cell.appendChild(num);
+    dayItems.forEach(c=>{
+      const chip=document.createElement('button');
+      chip.className='cv-cal-chip'; chip.textContent=c.title; chip.title=`${c.title} (${fmtDate(c.date)}${c.dateEnd&&c.dateEnd>c.date?' — '+fmtDate(c.dateEnd):''})`;
+      chip.addEventListener('click',e=>{ e.stopPropagation(); openModal('culture-edit',{id:c.id}); });
+      cell.appendChild(chip);
+    });
+    if(role==='admin') cell.addEventListener('click',()=>openModal('culture-add',{date:iso}));
+    grid.appendChild(cell);
+  }
+  area.appendChild(grid);
+  appendNoDate(sorted);
 }
 
 /* ══════════════════════════════════════════
-   KOMUNITAS VIEW
+   BANK SPONSOR VIEW
 ══════════════════════════════════════════ */
-function renderKomunitas(){
-  const area=document.getElementById('komunitasArea');
+let sponsorSearch='';
+function sponsorHref(u){
+  return /^https?:\/\//i.test(u||'')?u:null;
+}
+function renderSponsors(){
+  const area=document.getElementById('sponsorArea');
   area.innerHTML='';
-  const km=db.regulasi;
-  const isAdmin=role==='admin';
-
-  const TIPE_CFG={
-    it:{label:'IT',color:'#2563eb',bg:'#dbeafe'},
-    'non-it':{label:'Non-IT',color:'#7c3aed',bg:'#ede9fe'},
-    keduanya:{label:'IT & Non-IT',color:'#059669',bg:'#d1fae5'},
-  };
-  const SANKSI_CFG={
-    1:{label:'Warning 1',color:'#d97706',bg:'#fef3c7'},
-    2:{label:'Warning 2',color:'#ea580c',bg:'#ffedd5'},
-    3:{label:'Blacklist',color:'#dc2626',bg:'#fee2e2'},
-  };
-
-  /* ── Toolbar ── */
   const toolbar=document.createElement('div');
   toolbar.className='asset-toolbar';
-  toolbar.innerHTML=`<span class="asset-toolbar-title">Regulasi</span>`;
+  toolbar.innerHTML=`<span class="asset-toolbar-title">Bank Sponsor</span>
+    <input class="asset-search" id="spnSearchInp" placeholder="Cari sponsor, PIC, kategori…" value="${esc(sponsorSearch)}" style="max-width:240px"/>
+    ${role==='admin'?'<button id="spnAddBtn" style="padding:5px 12px;border-radius:6px;border:1px dashed rgba(108,111,245,.4);background:transparent;color:var(--accent);font-size:.72rem;font-weight:600;cursor:pointer">+ Tambah</button>':''}`;
   area.appendChild(toolbar);
-
-  /* ── Tab bar ── */
-  const TABS=[
-    {id:'vismis',label:'📜 Visi & Misi'},
-    {id:'syarat-anggota',label:'👤 Syarat Anggota'},
-    {id:'syarat-tim',label:'👥 Syarat Tim'},
-    {id:'keuntungan',label:'🎁 Keuntungan'},
-    {id:'sanksi',label:'⚠️ Sanksi'},
-  ];
-  const activeTab=area._kmTab||'vismis';
-  const tabBar=document.createElement('div');
-  tabBar.style.cssText='display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap';
-  TABS.forEach(t=>{
-    const btn=document.createElement('button');
-    btn.dataset.tab=t.id;
-    btn.textContent=t.label;
-    btn.className='km-tab-btn'+(t.id===activeTab?' active':'');
-    btn.addEventListener('click',()=>{ area._kmTab=t.id; renderKomunitas(); });
-    tabBar.appendChild(btn);
+  toolbar.querySelector('#spnSearchInp').addEventListener('input',e=>{
+    sponsorSearch=e.target.value;
+    const pos=e.target.selectionStart;
+    renderSponsors();
+    const inp=document.getElementById('spnSearchInp');
+    if(inp){ inp.focus(); try{ inp.setSelectionRange(pos,pos); }catch(err){} }
   });
-  area.appendChild(tabBar);
+  toolbar.querySelector('#spnAddBtn')?.addEventListener('click',()=>openModal('sponsor-add',{}));
 
-  const card=document.createElement('div');
-  card.className='settings-card';
-  card.style.cssText='overflow-y:auto;max-height:calc(100vh - 220px)';
-  area.appendChild(card);
-
-  /* ── Tab: Visi & Misi ── */
-  if(activeTab==='vismis'){
-    const vm_acts=isAdmin?`<button id="btnEditVismis" class="km-pill-btn" style="margin-left:auto">✎ Edit</button>`:'';
-    card.innerHTML=`
-      <div class="settings-section-title" style="display:flex;align-items:center;gap:8px;margin-bottom:16px">
-        Visi &amp; Misi ${vm_acts}
-      </div>
-      <div style="margin-bottom:18px">
-        <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);margin-bottom:6px">Visi</div>
-        <div style="font-size:.9rem;line-height:1.7;white-space:pre-wrap;color:var(--text)">${km.visi?esc(km.visi):'<span style="color:var(--dim);font-style:italic">Belum diisi.</span>'}</div>
-      </div>
-      <div>
-        <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);margin-bottom:6px">Misi</div>
-        <div style="font-size:.9rem;line-height:1.7;white-space:pre-wrap;color:var(--text)">${km.misi?esc(km.misi):'<span style="color:var(--dim);font-style:italic">Belum diisi.</span>'}</div>
-      </div>
-    `;
-    if(isAdmin) card.querySelector('#btnEditVismis').addEventListener('click',()=>openModal('vismis-edit',{}));
+  const q=sponsorSearch.toLowerCase().trim();
+  const list=(db.sponsors||[]).filter(s=>!s.deleted&&(!q||[s.nama,s.kategori,s.pic,s.email,s.whatsapp,s.status,s.catatan].some(v=>(v||'').toLowerCase().includes(q))))
+    .sort((a,b)=>(a.nama||'').localeCompare(b.nama||'','id'));
+  if(!list.length){
+    const e=document.createElement('div');
+    e.className='asset-empty';
+    e.textContent=q?'Tidak ada sponsor yang cocok.':'Belum ada data sponsor. Tambah sponsor pertama!';
+    area.appendChild(e); return;
   }
-
-  /* ── Tab: Syarat (shared renderer) ── */
-  else if(activeTab==='syarat-anggota'||activeTab==='syarat-tim'){
-    const listKey=activeTab==='syarat-tim'?'syaratTim':'syaratAnggota';
-    const tabLabel=activeTab==='syarat-tim'?'Syarat Tim':'Syarat Anggota';
-    const syHdr=document.createElement('div');
-    syHdr.style.cssText='display:flex;align-items:center;justify-content:space-between;margin-bottom:12px';
-    syHdr.innerHTML=`<div class="settings-section-title" style="margin:0;padding-bottom:0;border:none">${tabLabel}</div>`;
-    if(isAdmin){
-      const addBtn=document.createElement('button');
-      addBtn.className='task-add-inline-btn';
-      addBtn.textContent='＋ Tambah';
-      addBtn.addEventListener('click',()=>openModal('syarat-add',{listKey}));
-      syHdr.appendChild(addBtn);
-    }
-    card.appendChild(syHdr);
-
-    /* filter IT/Non-IT */
-    const filterRow=document.createElement('div');
-    filterRow.style.cssText='display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap';
-    const _filterKey='_syFilter_'+listKey;
-    ['non-it','it'].forEach(val=>{
-      const fb=document.createElement('button');
-      fb.dataset.syf=val;
-      const active=card[_filterKey]===val||(card[_filterKey]==null&&val==='non-it');
-      fb.textContent=val==='it'?'IT':'Non-IT';
-      fb.className='km-pill-btn'+(active?' active':'');
-      fb.addEventListener('click',()=>{ card[_filterKey]=val; renderSyContent(); refreshFilterBtns(); });
-      filterRow.appendChild(fb);
+  list.forEach(s=>{
+    const wa=(s.whatsapp||'').replace(/\D/g,'');
+    const href=sponsorHref(s.link);
+    const links=[
+      s.email?`<a class="spn-link" href="mailto:${esc(s.email)}">✉ ${esc(s.email)}</a>`:'',
+      wa?`<a class="spn-link" href="https://wa.me/${wa}" target="_blank" rel="noopener">WA ${esc(s.whatsapp)}</a>`:'',
+      href?`<a class="spn-link" href="${esc(href)}" target="_blank" rel="noopener">🔗 Buka link</a>`:''
+    ].filter(Boolean).join('');
+    const card=document.createElement('div');
+    card.className='notul-topik open';
+    card.innerHTML=`<div class="notul-topik-head" style="cursor:default">
+        <div class="notul-topik-info">
+          <div class="notul-topik-title">${esc(s.nama)}</div>
+          <div class="notul-topik-meta">${esc([s.kategori,s.pic].filter(Boolean).join(' · ')||'—')} · ${esc(s.status||'Belum dihubungi')}</div>
+        </div>
+        ${role==='admin'?`<div class="notul-topik-acts" style="opacity:1">
+          <button class="asset-act-btn" data-spn-edit="${s.id}" title="Edit">✎</button>
+          <button class="asset-act-btn del" data-spn-del="${s.id}" title="Hapus">🗑</button>
+        </div>`:''}
+      </div>
+      <div class="notul-topik-body">
+        ${links?`<div class="spn-links" style="padding:8px 14px 4px">${links}</div>`:''}
+        ${s.catatan?`<div class="notul-topik-desc" style="white-space:pre-wrap">${esc(s.catatan)}</div>`:''}
+      </div>`;
+    card.querySelector('[data-spn-edit]')?.addEventListener('click',()=>openModal('sponsor-edit',{id:s.id}));
+    card.querySelector('[data-spn-del]')?.addEventListener('click',()=>{
+      if(!confirm(`Hapus sponsor "${s.nama}"?`)) return;
+      touch(Object.assign(s,{deleted:true})); save(); renderSponsors();
     });
-    card.appendChild(filterRow);
-
-    function refreshFilterBtns(){
-      filterRow.querySelectorAll('[data-syf]').forEach(b=>{
-        const active=b.dataset.syf===(card[_filterKey]||'non-it');
-        b.className='km-pill-btn'+(active?' active':'');
-      });
-    }
-
-    const listWrap=document.createElement('div');
-    card.appendChild(listWrap);
-
-    function renderSyContent(){
-      listWrap.innerHTML='';
-      const filterVal=card[_filterKey]||'non-it';
-      const allList=(km[listKey]||[]).filter(s=>!s.deleted);
-      const syList=allList.filter(s=>s.tipe==='keduanya'||(filterVal==='it'?s.tipe==='it':s.tipe!=='it'));
-      if(!syList.length){
-        const e=document.createElement('div');
-        e.style.cssText='color:var(--dim);font-style:italic;font-size:.82rem;padding:12px 0';
-        e.textContent='Belum ada syarat untuk tipe ini.';
-        listWrap.appendChild(e);
-        return;
-      }
-      syList.forEach((s,idx)=>{
-        const tCfg=TIPE_CFG[s.tipe]||TIPE_CFG['non-it'];
-        const urlHtml=s.url?`<a href="${esc(s.url)}" target="_blank" rel="noopener" style="font-size:.75rem;color:var(--accent);word-break:break-all">${esc(s.url)}</a>`:'';
-        const gIdx=allList.findIndex(x=>x.id===s.id);
-        const upDisabled=gIdx<=0;
-        const dnDisabled=gIdx>=allList.length-1;
-        const reorderHtml=isAdmin?`
-          <div style="display:flex;flex-direction:column;gap:2px;flex-shrink:0;margin-top:1px">
-            <button class="asset-act-btn" data-sy-up="${s.id}" ${upDisabled?'disabled':''} style="padding:1px 5px;font-size:.7rem;line-height:1.4${upDisabled?';opacity:.3':''}">▲</button>
-            <button class="asset-act-btn" data-sy-dn="${s.id}" ${dnDisabled?'disabled':''} style="padding:1px 5px;font-size:.7rem;line-height:1.4${dnDisabled?';opacity:.3':''}">▼</button>
-          </div>`:'';
-        const actsHtml=isAdmin?`<div style="display:flex;gap:5px;margin-top:6px">
-          <button class="asset-act-btn" data-sy-edit="${s.id}">✎</button>
-          <button class="asset-act-btn del" data-sy-del="${s.id}">✕</button>
-        </div>`:'';
-        const row=document.createElement('div');
-        row.className='settings-row';
-        row.style.cssText='align-items:flex-start;gap:8px;padding:12px 0';
-        row.innerHTML=`
-          ${reorderHtml}
-          <span style="min-width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:.72rem;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px">${idx+1}</span>
-          <div style="flex:1;min-width:0">
-            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-              <span style="font-weight:600;font-size:.9rem;color:var(--text)">${esc(s.nama)}</span>
-              <span style="font-size:.68rem;font-weight:700;padding:1px 7px;border-radius:99px;background:${tCfg.bg};color:${tCfg.color}">${tCfg.label}</span>
-            </div>
-            ${s.keterangan?`<div style="font-size:.82rem;color:var(--dim);margin-top:3px;line-height:1.5">${esc(s.keterangan)}</div>`:''}
-            ${urlHtml}
-            ${actsHtml}
-          </div>
-        `;
-        row.querySelector('[data-sy-up]')?.addEventListener('click',()=>{
-          const arr=db.regulasi[listKey];
-          if(gIdx>0){[arr[gIdx-1],arr[gIdx]]=[arr[gIdx],arr[gIdx-1]];touch(arr[gIdx-1]);touch(arr[gIdx]);save();renderKomunitas();}
-        });
-        row.querySelector('[data-sy-dn]')?.addEventListener('click',()=>{
-          const arr=db.regulasi[listKey];
-          if(gIdx<arr.length-1){[arr[gIdx+1],arr[gIdx]]=[arr[gIdx],arr[gIdx+1]];touch(arr[gIdx+1]);touch(arr[gIdx]);save();renderKomunitas();}
-        });
-        row.querySelector('[data-sy-edit]')?.addEventListener('click',()=>openModal('syarat-edit',{id:s.id,listKey}));
-        row.querySelector('[data-sy-del]')?.addEventListener('click',()=>{
-          if(!confirm(`Hapus syarat "${s.nama}"?`)) return;
-          const t=db.regulasi[listKey].find(x=>x.id===s.id);
-          if(t) touch(Object.assign(t,{deleted:true}));
-          save(); renderKomunitas();
-        });
-        if(isAdmin){
-          row.setAttribute('draggable','true');
-          row.style.cursor='grab';
-          row.addEventListener('dragstart',e=>{
-            e.dataTransfer.setData('text/plain',s.id);
-            e.dataTransfer.effectAllowed='move';
-            setTimeout(()=>{row.style.opacity='.4';},0);
-          });
-          row.addEventListener('dragend',()=>{row.style.opacity='';row.style.outline='';});
-          row.addEventListener('dragover',e=>{e.preventDefault();e.dataTransfer.dropEffect='move';row.style.outline='2px solid var(--accent)';});
-          row.addEventListener('dragleave',()=>{row.style.outline='';});
-          row.addEventListener('drop',e=>{
-            e.preventDefault();
-            row.style.outline='';
-            const fromId=e.dataTransfer.getData('text/plain');
-            if(!fromId||fromId===s.id) return;
-            const arr=db.regulasi[listKey];
-            const fi=arr.findIndex(x=>x.id===fromId);
-            const ti=arr.findIndex(x=>x.id===s.id);
-            if(fi<0||ti<0) return;
-            const [moved]=arr.splice(fi,1);
-            arr.splice(ti,0,moved);
-            touch(moved);
-            save();
-            renderKomunitas();
-          });
-        }
-        listWrap.appendChild(row);
-      });
-    }
-    renderSyContent();
-  }
-
-  /* ── Tab: Keuntungan ── */
-  else if(activeTab==='keuntungan'){
-    const ktHdr=document.createElement('div');
-    ktHdr.style.cssText='display:flex;align-items:center;justify-content:space-between;margin-bottom:12px';
-    ktHdr.innerHTML=`<div class="settings-section-title" style="margin:0;padding-bottom:0;border:none">Keuntungan Bergabung</div>`;
-    if(isAdmin){
-      const addBtn=document.createElement('button');
-      addBtn.className='task-add-inline-btn';
-      addBtn.textContent='＋ Tambah';
-      addBtn.addEventListener('click',()=>openModal('keuntungan-add',{}));
-      ktHdr.appendChild(addBtn);
-    }
-    card.appendChild(ktHdr);
-
-    /* filter kelompok */
-    const kelList=(db.kelompoks||[]).filter(k=>!k.deleted);
-    const filterRow=document.createElement('div');
-    filterRow.style.cssText='display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap';
-    const _fk='_ktFilter';
-    const allOpt=document.createElement('button');
-    allOpt.dataset.ktf='';
-    allOpt.textContent='Semua';
-    const allActive=!card[_fk];
-    allOpt.className='km-pill-btn'+(allActive?' active':'');
-    allOpt.addEventListener('click',()=>{ card[_fk]=''; renderKtContent(); refreshKtBtns(); });
-    filterRow.appendChild(allOpt);
-    kelList.forEach(k=>{
-      const fb=document.createElement('button');
-      fb.dataset.ktf=k.name;
-      const active=card[_fk]===k.name;
-      fb.textContent=k.name;
-      fb.className='km-pill-btn'+(active?' active':'');
-      fb.addEventListener('click',()=>{ card[_fk]=k.name; renderKtContent(); refreshKtBtns(); });
-      filterRow.appendChild(fb);
-    });
-    card.appendChild(filterRow);
-
-    function refreshKtBtns(){
-      filterRow.querySelectorAll('[data-ktf]').forEach(b=>{
-        const active=b.dataset.ktf===(card[_fk]||'');
-        b.className='km-pill-btn'+(active?' active':'');
-      });
-    }
-
-    const listWrap=document.createElement('div');
-    card.appendChild(listWrap);
-
-    function renderKtContent(){
-      listWrap.innerHTML='';
-      const filterVal=card[_fk]||'';
-      const allList=(km.keuntungan||[]).filter(s=>!s.deleted);
-      const ktList=filterVal?allList.filter(x=>(x.kelompoks||[]).includes(filterVal)||(x.kelompoks||[]).length===0):allList;
-      if(!ktList.length){
-        const e=document.createElement('div');
-        e.style.cssText='color:var(--dim);font-style:italic;font-size:.82rem;padding:12px 0';
-        e.textContent='Belum ada keuntungan.';
-        listWrap.appendChild(e);
-        return;
-      }
-      ktList.forEach((s,idx)=>{
-        const urlHtml=s.url?`<a href="${esc(s.url)}" target="_blank" rel="noopener" style="font-size:.75rem;color:var(--accent);word-break:break-all">${esc(s.url)}</a>`:'';
-        const gIdx=allList.findIndex(x=>x.id===s.id);
-        const upDisabled=gIdx<=0;
-        const dnDisabled=gIdx>=allList.length-1;
-        const reorderHtml=isAdmin?`
-          <div style="display:flex;flex-direction:column;gap:2px;flex-shrink:0;margin-top:1px">
-            <button class="asset-act-btn" data-kt-up="${s.id}" ${upDisabled?'disabled':''} style="padding:1px 5px;font-size:.7rem;line-height:1.4${upDisabled?';opacity:.3':''}">▲</button>
-            <button class="asset-act-btn" data-kt-dn="${s.id}" ${dnDisabled?'disabled':''} style="padding:1px 5px;font-size:.7rem;line-height:1.4${dnDisabled?';opacity:.3':''}">▼</button>
-          </div>`:'';
-        const actsHtml=isAdmin?`<div style="display:flex;gap:5px;margin-top:6px">
-          <button class="asset-act-btn" data-kt-edit="${s.id}">✎</button>
-          <button class="asset-act-btn del" data-kt-del="${s.id}">✕</button>
-        </div>`:'';
-        const row=document.createElement('div');
-        row.className='settings-row';
-        row.style.cssText='align-items:flex-start;gap:8px;padding:12px 0';
-        row.innerHTML=`
-          ${reorderHtml}
-          <span style="min-width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:.72rem;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px">${idx+1}</span>
-          <div style="flex:1;min-width:0">
-            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-              <span style="font-weight:600;font-size:.9rem;color:var(--text)">${esc(s.nama)}</span>
-              ${(s.kelompoks&&s.kelompoks.length)?s.kelompoks.map(kn=>`<span style="font-size:.72rem;font-weight:600;padding:1px 8px;border-radius:99px;background:var(--card);color:var(--dim)">${esc(kn)}</span>`).join(''):''}
-            </div>
-            ${s.keterangan?`<div style="font-size:.82rem;color:var(--dim);margin-top:3px;line-height:1.5">${esc(s.keterangan)}</div>`:''}
-            ${urlHtml}
-            ${actsHtml}
-          </div>
-        `;
-        row.querySelector('[data-kt-up]')?.addEventListener('click',()=>{
-          const arr=db.regulasi.keuntungan;
-          if(gIdx>0){[arr[gIdx-1],arr[gIdx]]=[arr[gIdx],arr[gIdx-1]];touch(arr[gIdx-1]);touch(arr[gIdx]);save();renderKomunitas();}
-        });
-        row.querySelector('[data-kt-dn]')?.addEventListener('click',()=>{
-          const arr=db.regulasi.keuntungan;
-          if(gIdx<arr.length-1){[arr[gIdx+1],arr[gIdx]]=[arr[gIdx],arr[gIdx+1]];touch(arr[gIdx+1]);touch(arr[gIdx]);save();renderKomunitas();}
-        });
-        row.querySelector('[data-kt-edit]')?.addEventListener('click',()=>openModal('keuntungan-edit',{id:s.id}));
-        row.querySelector('[data-kt-del]')?.addEventListener('click',()=>{
-          if(!confirm(`Hapus keuntungan "${s.nama}"?`)) return;
-          const t=db.regulasi.keuntungan.find(x=>x.id===s.id);
-          if(t) touch(Object.assign(t,{deleted:true}));
-          save(); renderKomunitas();
-        });
-        if(isAdmin){
-          row.setAttribute('draggable','true');
-          row.style.cursor='grab';
-          row.addEventListener('dragstart',e=>{
-            e.dataTransfer.setData('text/plain',s.id);
-            e.dataTransfer.effectAllowed='move';
-            setTimeout(()=>{row.style.opacity='.4';},0);
-          });
-          row.addEventListener('dragend',()=>{row.style.opacity='';row.style.outline='';});
-          row.addEventListener('dragover',e=>{e.preventDefault();e.dataTransfer.dropEffect='move';row.style.outline='2px solid var(--accent)';});
-          row.addEventListener('dragleave',()=>{row.style.outline='';});
-          row.addEventListener('drop',e=>{
-            e.preventDefault();
-            row.style.outline='';
-            const fromId=e.dataTransfer.getData('text/plain');
-            if(!fromId||fromId===s.id) return;
-            const arr=db.regulasi.keuntungan;
-            const fi=arr.findIndex(x=>x.id===fromId);
-            const ti=arr.findIndex(x=>x.id===s.id);
-            if(fi<0||ti<0) return;
-            const [moved]=arr.splice(fi,1);
-            arr.splice(ti,0,moved);
-            touch(moved);
-            save();
-            renderKomunitas();
-          });
-        }
-        listWrap.appendChild(row);
-      });
-    }
-    renderKtContent();
-  }
-
-  /* ── Tab: Sanksi ── */
-  else if(activeTab==='sanksi'){
-    const skHdr=document.createElement('div');
-    skHdr.style.cssText='display:flex;align-items:center;justify-content:space-between;margin-bottom:12px';
-    skHdr.innerHTML=`<div class="settings-section-title" style="margin:0;padding-bottom:0;border:none">Sanksi Member</div>`;
-    if(isAdmin){
-      const addBtn=document.createElement('button');
-      addBtn.className='task-add-inline-btn';
-      addBtn.textContent='＋ Tambah';
-      addBtn.addEventListener('click',()=>openModal('sanksi-add',{}));
-      skHdr.appendChild(addBtn);
-    }
-    card.appendChild(skHdr);
-
-    const sanksiList=(km.sanksi||[]).filter(s=>!s.deleted);
-    if(!sanksiList.length){
-      const e=document.createElement('div');
-      e.style.cssText='color:var(--dim);font-style:italic;font-size:.82rem;padding:12px 0';
-      e.textContent='Tidak ada catatan sanksi.';
-      card.appendChild(e);
-    } else {
-      const sorted=[...sanksiList].sort((a,b)=>b.level-a.level||(b.date||'').localeCompare(a.date||''));
-      sorted.forEach(s=>{
-        const cfg=SANKSI_CFG[s.level]||SANKSI_CFG[1];
-        const row=document.createElement('div');
-        row.className='settings-row';
-        row.style.cssText='gap:10px;padding:12px 0;align-items:flex-start';
-        const dateStr=s.date?new Date(s.date+'T00:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'}):'';
-        const actsHtml=isAdmin?`<div style="display:flex;gap:6px;flex-shrink:0">
-          <button class="asset-act-btn" data-sk-edit="${s.id}">✎</button>
-          <button class="asset-act-btn del" data-sk-del="${s.id}">✕</button>
-        </div>`:'';
-        row.innerHTML=`
-          <div style="flex:1;min-width:0">
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-              <span style="font-weight:600;font-size:.9rem">${esc(s.name)}</span>
-              ${s.kelompok?`<span style="font-size:.72rem;color:var(--dim)">${esc(s.kelompok)}</span>`:''}
-              <span style="font-size:.72rem;font-weight:700;padding:2px 8px;border-radius:99px;background:${cfg.bg};color:${cfg.color}">${cfg.label}</span>
-            </div>
-            ${s.alasan?`<div style="font-size:.82rem;color:var(--dim);margin-top:3px;line-height:1.5">${esc(s.alasan)}</div>`:''}
-            ${dateStr?`<div style="font-size:.72rem;color:var(--dim);margin-top:2px">${dateStr}</div>`:''}
-          </div>
-          ${actsHtml}
-        `;
-        row.querySelector('[data-sk-edit]')?.addEventListener('click',()=>openModal('sanksi-edit',{id:s.id}));
-        row.querySelector('[data-sk-del]')?.addEventListener('click',()=>{
-          if(!confirm(`Hapus sanksi "${s.name}"?`)) return;
-          const t=db.regulasi.sanksi.find(x=>x.id===s.id);
-          if(t) touch(Object.assign(t,{deleted:true}));
-          save(); renderKomunitas();
-        });
-        card.appendChild(row);
-      });
-    }
-  }
+    area.appendChild(card);
+  });
 }
+
 
 /* ══════════════════════════════════════════
    NOTULENSI VIEW
@@ -9839,7 +9473,7 @@ function renderRundown(){
     const b=document.createElement('button'); b.className='nb-feature-item'; b.id=id; b.innerHTML=`<span class="nb-ico">•</span> ${label}`; nbdTim.appendChild(b);
   });
   const cultureBtn=document.getElementById('btnCultureView');
-  if(cultureBtn) cultureBtn.innerHTML='<span class="nb-ico">•</span> Timeline Proker';
+  /* Timeline Proker UI dimiliki oleh renderCultures (2 tampilan) */
   FP.toggleView=function(viewId,btnId,renderName){
     if(window.innerWidth<=768){ const ov=document.getElementById('sidebarOverlay'); if(ov) ov.click(); }
     const v=document.getElementById(viewId), btn=document.getElementById(btnId);
@@ -9975,7 +9609,7 @@ function renderRundown(){
       FP.commit(renderRegulasiView); return true;
     }});
   }
-  window.renderRegulasi=renderRegulasiView;
+  /* window.renderRegulasi=renderRegulasiView; (dinonaktifkan) */
 
   /* ===== TIMELINE PROKER ===== */
   const TL_STATUS=[['perencanaan','Perencanaan'],['persiapan','Persiapan'],['berjalan','Berjalan'],['selesai','Selesai'],['ditunda','Ditunda'],['dibatalkan','Dibatalkan']];
@@ -10080,7 +9714,7 @@ function renderRundown(){
     area.querySelectorAll('[data-tl-edit]').forEach(b=>b.addEventListener('click',()=>{ const p=db.timelineProker.find(x=>x.id===b.dataset.tlEdit); if(p) openTimelineModal(p); }));
     area.querySelectorAll('[data-tl-del]').forEach(b=>b.addEventListener('click',()=>{ const p=db.timelineProker.find(x=>x.id===b.dataset.tlDel); if(!p) return; if(!confirm(`Arsipkan proker "${p.nama}"?`)) return; p.deleted=true; FP.touch(p); FP.commit(renderTimelineView); }));
   }
-  window.renderTimelineProker=renderTimelineView;
+  /* window.renderTimelineProker=renderTimelineView; (dinonaktifkan) */
 
   /* ===== KPI ===== */
   const KPI_STATUS=[['tercapai','Tercapai'],['dalam_proses','Dalam proses'],['belum_tercapai','Belum tercapai'],['tidak_relevan','Tidak relevan']];

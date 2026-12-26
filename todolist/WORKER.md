@@ -188,20 +188,6 @@ export default {
         });
       }
 
-      function mergeRegulasi(gr, br) {
-        const base = { visi: '', misi: '', syaratAnggota: [], syaratTim: [], keuntungan: [], sanksi: [] };
-        gr = { ...base, ...gr };
-        br = { ...base, ...br };
-        return {
-          visi: br.visi,
-          misi: br.misi,
-          syaratAnggota: mergeArr(gr.syaratAnggota, br.syaratAnggota),
-          syaratTim:     mergeArr(gr.syaratTim,     br.syaratTim),
-          keuntungan:    mergeArr(gr.keuntungan,    br.keuntungan),
-          sanksi:        mergeArr(gr.sanksi,         br.sanksi),
-        };
-      }
-
       function mergeRundownAcara(gr = [], br = []) {
         const gMap = new Map(gr.map(r => [r.id, r]));
         const bMap = new Map(br.map(r => [r.id, r]));
@@ -233,7 +219,7 @@ export default {
         bahanPers:  mergeArr(gistDb.bahanPers || [], browserDb.bahanPers || []),
         ruangan:    mergeArr(gistDb.ruangan   || [], browserDb.ruangan   || []),
         projects:   mergeProjects(gistDb.projects || [], browserDb.projects || []),
-        regulasi:   mergeRegulasi(gistDb.regulasi || gistDb.komunitas || {}, browserDb.regulasi || {}),
+        sponsors:   mergeArr(gistDb.sponsors || [], browserDb.sponsors || []),
         spinners:   mergeArr(gistDb.spinners || [], browserDb.spinners || []),
         brackets:   mergeArr(gistDb.brackets || [], browserDb.brackets || []),
         kas:        mergeArr(gistDb.kas || [], browserDb.kas || []),
@@ -267,13 +253,12 @@ Worker tidak langsung timpa Gist — melakukan **read-merge-write**:
 
 | Tipe data | Strategi merge |
 |-----------|---------------|
-| Array top-level (`tasks`, `members`, `kelompoks`, `assets`, `events`, `cultures`, `notulensi`, `notulensiTopik`, `bahanPers`, `ruangan`) | Merge by `id`, item dengan `updatedAt` lebih baru menang |
+| Array top-level (`tasks`, `members`, `kelompoks`, `assets`, `events`, `cultures`, `sponsors`, `notulensi`, `notulensiTopik`, `bahanPers`, `ruangan`) | Merge by `id`, item dengan `updatedAt` lebih baru menang |
 | `projects[].members[].tasks[]` | Deep merge 3 level — per-task `updatedAt` menang |
 | `broadcastProduk[].kondisi[].items[]` | Deep merge 3 level — per-item `updatedAt` menang |
 | `lombaIde` | Merge by `id` + `updatedAt` — pool ide global (siapapun bisa input) |
 | `lombas[].peserta[]` | Deep merge 2 level — per-peserta `updatedAt` menang |
-| `regulasi.syaratAnggota` / `regulasi.syaratTim` / `regulasi.keuntungan` / `regulasi.sanksi` | Merge by `id` + `updatedAt`; **urutan array browser menang** (mendukung drag & drop reorder) |
-| `settings`, `orgName`, `visi`, `misi` | Browser always wins (last write) |
+| `settings`, `orgName` | Browser always wins (last write) |
 | `spinners` | Merge by `id` + `updatedAt` |
 | `brackets` | Merge by `id` + `updatedAt`; `matches[]` dan `stages[]` (termasuk `advancedIds`) browser always wins |
 | `kas` | Merge by `id` + `updatedAt` |
