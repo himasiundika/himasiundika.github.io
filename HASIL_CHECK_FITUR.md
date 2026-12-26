@@ -40,6 +40,6 @@ Seluruh record uji diberi penanda `TEST_LIVE_` lalu di-soft-delete setelah verif
 
 ## Catatan
 
-- `WORKER.md` belum me-merge per-item 5 array baru remote (`timelineProker`, `kpi`, `mediaCenter`, `aspirasi`, `pemasaran`); data tetap tersimpan lewat `...browserDb`, tapi edit bersamaan pada array itu bisa saling menimpa.
+- **Deep merge 5 fitur overview sudah diperbaiki:** `WORKER.md` dan `mergeDbOnLoad` di `todolist/index.html` kini me-merge `timelineProker`, `kpi`, `mediaCenter`, `aspirasi`, `pemasaran` berdasarkan `id` + `updatedAt`, termasuk sub-array (`tahapan`, `indikator`, `pendampingan`, `items`, `tindakLanjut`, `varian`). Edit bersamaan tidak lagi saling menimpa. Sudah diuji dengan 4 skenario konflik (PASS semua); **Worker perlu di-deploy ulang dari `WORKER.md` terbaru** agar perbaikan ini aktif di produksi.
 - `db.regulasi` lama sengaja tetap dijaga di Gist agar tidak hilang; UI Regulasi tidak tampil.
 - Favicon `404` di root domain bersifat kosmetik, tidak memengaruhi fitur.

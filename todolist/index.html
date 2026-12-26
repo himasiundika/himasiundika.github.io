@@ -1234,6 +1234,21 @@ function mergeArrClient(a=[],b=[]){
     ...[...map.values()].filter(x=>!bIds.has(x.id)),
   ];
 }
+function mergeWithSubClient(a=[],b=[],subKeys=[]){
+  const aMap=new Map(a.map(x=>[x.id,x]));
+  return mergeArrClient(a,b).map(item=>{
+    const g=aMap.get(item.id);
+    if(!g) return item;
+    let out=item;
+    for(const k of subKeys){
+      if(Array.isArray(g[k])||Array.isArray(item[k])){
+        if(out===item) out={...item};
+        out[k]=mergeArrClient(g[k]||[],item[k]||[]);
+      }
+    }
+    return out;
+  });
+}
 function mergeBcItemsClient(a=[],b=[]){
   const map=new Map();
   for(const t of a) map.set(t.id,t);
@@ -1324,11 +1339,11 @@ function mergeDbOnLoad(gist,local){
     kas:       mergeArrClient(gist.kas||[],local.kas||[]),
     regulasi:   mergeRegulasisClient(gist.regulasi||{},local.regulasi||{}),
     sponsors:   mergeArrClient(gist.sponsors||[],local.sponsors||[]),
-    timelineProker: mergeArrClient(gist.timelineProker||[],local.timelineProker||[]),
-    kpi:            mergeArrClient(gist.kpi||[],           local.kpi||[]),
-    mediaCenter:    mergeArrClient(gist.mediaCenter||[],   local.mediaCenter||[]),
-    aspirasi:       mergeArrClient(gist.aspirasi||[],      local.aspirasi||[]),
-    pemasaran:      mergeArrClient(gist.pemasaran||[],     local.pemasaran||[]),
+    timelineProker: mergeWithSubClient(gist.timelineProker||[],local.timelineProker||[],['tahapan']),
+    kpi:            mergeWithSubClient(gist.kpi||[],           local.kpi||[],           ['indikator','pendampingan']),
+    mediaCenter:    mergeWithSubClient(gist.mediaCenter||[],   local.mediaCenter||[],   ['items']),
+    aspirasi:       mergeWithSubClient(gist.aspirasi||[],      local.aspirasi||[],      ['tindakLanjut']),
+    pemasaran:      mergeWithSubClient(gist.pemasaran||[],     local.pemasaran||[],     ['varian']),
     settings:  local.settings||gist.settings,
     orgName:   local.orgName||gist.orgName,
   };

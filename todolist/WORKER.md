@@ -99,6 +99,22 @@ export default {
         ];
       }
 
+      function mergeWithSub(gArr = [], bArr = [], subKeys = []) {
+        const gMap = new Map(gArr.map(x => [x.id, x]));
+        return mergeArr(gArr, bArr).map(item => {
+          const g = gMap.get(item.id);
+          if (!g) return item;
+          let out = item;
+          for (const k of subKeys) {
+            if (Array.isArray(g[k]) || Array.isArray(item[k])) {
+              if (out === item) out = { ...item };
+              out[k] = mergeArr(g[k] || [], item[k] || []);
+            }
+          }
+          return out;
+        });
+      }
+
       function mergeTasks(gt = [], bt = []) {
         const map = new Map();
         for (const t of gt) map.set(t.id, t);
@@ -227,6 +243,11 @@ export default {
         papanTulis: mergeArr(gistDb.papanTulis || [], browserDb.papanTulis || []),
         hitungMundur: mergeArr(gistDb.hitungMundur || [], browserDb.hitungMundur || []),
         rundownAcara: mergeRundownAcara(gistDb.rundownAcara || [], browserDb.rundownAcara || []),
+        timelineProker: mergeWithSub(gistDb.timelineProker || [], browserDb.timelineProker || [], ['tahapan']),
+        kpi:            mergeWithSub(gistDb.kpi || [],            browserDb.kpi || [],            ['indikator', 'pendampingan']),
+        mediaCenter:    mergeWithSub(gistDb.mediaCenter || [],    browserDb.mediaCenter || [],    ['items']),
+        aspirasi:       mergeWithSub(gistDb.aspirasi || [],       browserDb.aspirasi || [],       ['tindakLanjut']),
+        pemasaran:      mergeWithSub(gistDb.pemasaran || [],      browserDb.pemasaran || [],      ['varian']),
         settings:   browserDb.settings,
         orgName:    browserDb.orgName,
       };
@@ -266,6 +287,7 @@ Worker tidak langsung timpa Gist — melakukan **read-merge-write**:
 | `papanTulis` | Merge by `id` + `updatedAt`; `strokes[]` browser always wins (canvas state) |
 | `hitungMundur` | Merge by `id` + `updatedAt` |
 | `rundownAcara` | Merge by `id` + `updatedAt`; `items[]` browser always wins (urutan rundown penting) |
+| `timelineProker`, `kpi`, `mediaCenter`, `aspirasi`, `pemasaran` | Merge by `id` + `updatedAt`, **plus deep merge sub-array**: `timelineProker[].tahapan`, `kpi[].indikator` / `pendampingan`, `mediaCenter[].items`, `aspirasi[].tindakLanjut`, `pemasaran[].varian` (per baris `id` + `updatedAt`) |
 
 ### Field tambahan terbaru
 
