@@ -47,7 +47,8 @@ Tambahkan di: **Cloudflare Dashboard → Workers & Pages → `alteco-writer` →
 export default {
   async fetch(request, env) {
     const cors = {
-      'Access-Control-Allow-Origin': 'https://dionisiusnp.github.io',
+      'Access-Control-Allow-Origin': 'https://himasiundika.github.io',
+      'Access-Control-Allow-Credentials': 'true',
       'Access-Control-Allow-Methods': 'POST, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type',
     };
