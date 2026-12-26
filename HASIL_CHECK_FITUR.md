@@ -1,61 +1,45 @@
-# Hasil Check Fitur — Kelola HIMA S1 SI
+# Hasil Check Fitur — Kelola HIMA S1 SI (Produksi)
 
 **Tanggal:** 26 Desember 2026
 **Alat:** `playwright-cli` (Chromium)
-**Target:** `http://127.0.0.1:8765/todolist/index.html` (PHP built-in server, root proyek)
-**Role diuji:** `admin` (`653889`) dan `viewer` (`352415`)
-**Konfigurasi aktif (dari remote `f72d85d`):**
-- `GIST_ID`: `14057bdbbf4178c7098b753f4076b18a`
-- `WORKER_URL`: `https://himasiundika-writer.brainstorminghima.workers.dev`
-- `ONESIGNAL_APP_ID`: `f2ea6611-206f-40ec-ae05-acc48e5a0809`
-- Tombol notifikasi OneSignal: aktif
-
-**Isolasi data:** request ke Worker dan `cdn.onesignal.com` di-mock agar tes tidak menulis ke Gist produksi dan tidak terkena blokir CORS localhost.
+**Target produksi:** `https://himasiundika.github.io/todolist/index.html`
+**Worker:** `https://himasiundika-writer.brainstorminghima.workers.dev`
+**Gist:** `14057bdbbf4178c7098b753f4076b18a` (`alteco-data.json`)
+**Role diuji:** `admin` (`653889`), tanpa mock — POST langsung ke Worker + Gist asli.
 
 ## Ringkasan
 
 | Item | Hasil |
 |---|---|
-| Fitur di dropdown nav | 22/22 tampil, 1 view aktif per klik, konten ter-render |
-| Proxy sidebar (Fitur) | 18/18 membuka view + button aktif yang benar |
-| Regulasi di menu/sidebar | 0 referensi (hapus total terkonfirmasi) |
-| Bank Sponsor CRUD | Lolos: tambah, edit, cari, hapus, link aktif |
-| Timeline Proker 2 tampilan | Lolos: toggle, kalender Jan–Des 2027, CRUD dua arah, urutan sinkron, berfungsi saat data kosong |
-| Role viewer | Lolos: tidak ada tombol tambah/edit/hapus dan FAB tersembunyi |
-| Tampilan mobile (375px) | Lolos: toggle sidebar terbuka |
-| Console error / pageerror selama tes | **0** |
+| 22 fitur di dropdown nav | 22/22 tampil, 1 view aktif per klik |
+| Regulasi di menu/sidebar | 0 referensi |
+| Bank Sponsor: create → edit → reload → delete | **Lolos**, tersimpan ke Gist via Worker |
+| Timeline Proker: create kalender → reload → delete | **Lolos**, tanggal mulai/selesai tersimpan |
+| Pemberitahuan: create → reload | **Lolos** |
+| Notulensi (topik rapat): create → reload | **Lolos** |
+| Pemasaran (fitur overview remote): create → reload | **Lolos** |
+| Data uji dibersihkan | Lolos, 0 record aktif tersisa |
+| Console error | 0 saat idle; `Access-Control-Allow-Credentials` muncul saat `sendBeacon` unload sebelum Worker di-deploy ulang |
 
-## Daftar fitur
+## Detail uji simpan (create/edit/persist) di produksi
 
-Fitur inti: Notulensi, Ruangan, Pemberitahuan, Pemasar, Lomba, Pers, Proyek, Spinner, Bracket, Papan Tulis, Hitung Mundur, Rundown, Bagan, **Bank Sponsor**, **Timeline Proker**, Kas, Inventaris, Pengaturan.
+Setiap langkah diikuti reload halaman dan pembacaan ulang data dari Gist:
 
-Fitur overview dari remote `f72d85d` (tetap aktif): **KPI, Media Center, Aspirasi, Pemasaran**.
+- **Bank Sponsor:** `TEST_LIVE_SPONSOR_A` dibuat lewat FAB `🏦` (kategori `Bank`, email `live@example.com`), diedit statusnya ke `Deal`, reload → status & field tetap ada; dihapus → reload → tidak tampil.
+- **Timeline Proker:** `TEST_LIVE_PROKER_FEB` (`2027-02-10`) dan `TEST_LIVE_PROKER_MAR` (`2027-03-23` – `2027-03-25`) dibuat lewat `Kalender 2027`, reload → kedua tanggal dan rentang tetap ada; dihapus → reload → tidak tampil.
+- **Pemberitahuan:** `TEST_LIVE_PEMBERITAHUAN` tersimpan setelah reload.
+- **Notulensi:** `TEST_LIVE_TOPIK_RAPAT` tersimpan setelah reload.
+- **Pemasaran:** `TEST_LIVE_PEMASARAN` (harga `100000`) tersimpan setelah reload.
 
-Juga diuji: `Semua Anggota` (`allItem`), tab `Anggota` pada sidebar, dan pembukaan modal tambah pada fitur yang menyediakan tombol tambah — semuanya terbuka dengan benar tanpa error.
+Seluruh record uji diberi penanda `TEST_LIVE_` lalu di-soft-delete setelah verifikasi; sisa aktif = 0. Tombstone soft-delete tetap ada di Gist sesuai desain aplikasi.
 
-## Bank Sponsor
+## Bug produksi yang ditemukan dan diperbaiki
 
-- Tambah via FAB `🏦`: data tersimpan, kartu tampil dengan nama, kategori, PIC, status, email (`mailto:`), WhatsApp (`https://wa.me/`), link eksternal (`https://...`), dan catatan.
-- Pencarian: `Budi` → 1 kartu; `zzz-tidak-ada` → pesan kosong `Tidak ada sponsor yang cocok.`
-- Edit via tombol `✎`: status berubah `Dihubungi` → `Deal` dan langsung tampil di kartu.
-- Hapus via tombol `🗑` + konfirmasi: kartu hilang, `db.sponsors` aktif kembali 0.
-- Role `viewer`: 0 tombol tambah/edit/hapus, FAB tersembunyi.
+1. **FAB tertutup tombol lonceng OneSignal.** Di produksi `notifyButton: { enable: true }` menempatkan lonceng di kanan bawah tepat di atas FAB (`right:24px`), sehingga klik FAB untuk tambah Sponsor/Proker diblokir. Diperbaiki di `todolist/index.html`: `.fab-culture` digeser ke `right:88px`. Sudah ter-push (`69ef1db`), ter-deploy di GitHub Pages, dan diverifikasi klik FAB berhasil membuka modal `Tambah Sponsor`.
+2. **`sendBeacon` gagal CORS saat reload.** `navigator.sendBeacon` memakai `credentials: 'include'`, sementara Worker belum mengirim `Access-Control-Allow-Credentials: true`. Tidak menggagalkan simpan (fetch biasa tetap `200`), tapi memunculkan error console. `todolist/WORKER.md` sudah ditambahi header tersebut (`4254b84`); **Worker perlu di-deploy ulang sekali lagi** dari `todolist/WORKER.md` agar error ini hilang.
 
-## Timeline Proker
+## Catatan
 
-- Toggle `Timeline` / `Kalender 2027` berfungsi; dropdown bulan berisi 12 opsi Jan–Des 2027.
-- Klik tanggal kosong `10 Feb 2027` membuka modal `Tambah Proker` dengan `fi-cdate = 2027-02-10`.
-- Proker berentang `23 Mar 2027` – `25 Mar 2027` tampil di chip tanggal 23, 24, dan 25; tanggal 26 kosong.
-- Edit dari chip kalender: mengubah tanggal selesai ke `24 Mar 2027` langsung menghapus chip dari 25 Mar.
-- Validasi: tanggal selesai lebih awal dari tanggal mulai ditolak (`Tanggal selesai tidak boleh sebelum tanggal mulai.`), modal tetap terbuka.
-- Sinkronisasi urutan: penambahan `Proker Mar 1` di tampilan kalender langsung muncul di antara `10 Feb 2027` dan `23 Mar 2027` pada tampilan Timeline.
-- Role `viewer`: 0 tombol edit/hapus, klik sel kalender tidak menawarkan tambah proker.
-- **Perbaikan saat verifikasi:** saat `db.cultures` kosong, toggle `Kalender 2027` sebelumnya tidak merender kalender karena pengecekan data kosong dilakukan sebelum cabang tampilan; sudah diperbaiki agar kalender tetap tampil dan bisa dipakai menambah proker.
-
-## Catatan integrasi rebase
-
-1. Commit lokal `d6aa555` di-rebase ke `f72d85d` menghasilkan `b10b578` (+ perbaikan kalender kosong). Konfigurasi kredensial remote dipertahankan utuh; tidak perlu setting manual ulang.
-2. Blok **"Fitur Plan"** dari remote yang memuat Regulasi (7 tab) dan Timeline Proker versi terstruktur (`db.timelineProker`) **dinonaktifkan UI-nya** sesuai keputusan: satu Timeline Proker 2 tampilan dari data Sejarah (`db.cultures`), Regulasi tidak tampil. Data `db.regulasi` dan `db.timelineProker` di Gist sengaja tetap dijaga saat load/merge agar tidak hilang.
-3. Gist baru `14057bdb...` belum berisi proker 2025–2026 seperti Gist lama, jadi kalender 2027 awalnya kosong sampai proker 2027 ditambahkan.
-4. **CORS / OneSignal di localhost:** tanpa route mock, Worker menolak origin `http://127.0.0.1:8765` (`Access-Control-Allow-Origin: https://dionisiusnp.github.io`) dan SDK OneSignal hanya berjalan di origin produksi. Ini batasan konfigurasi origin, bukan error kode aplikasi.
-5. **Worker produksi:** `todolist/WORKER.md` sudah dimutakhirkan untuk me-merge `sponsors` dan menghapus `regulasi` dari merge aktif; Worker di `himasiundika-writer.brainstorminghima.workers.dev` perlu di-deploy ulang dari file tersebut agar sinkronisasi Bank Sponsor aktif di produksi.
+- `WORKER.md` belum me-merge per-item 5 array baru remote (`timelineProker`, `kpi`, `mediaCenter`, `aspirasi`, `pemasaran`); data tetap tersimpan lewat `...browserDb`, tapi edit bersamaan pada array itu bisa saling menimpa.
+- `db.regulasi` lama sengaja tetap dijaga di Gist agar tidak hilang; UI Regulasi tidak tampil.
+- Favicon `404` di root domain bersifat kosmetik, tidak memengaruhi fitur.
